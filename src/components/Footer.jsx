@@ -2,9 +2,9 @@ import { Logo } from './Logo.jsx';
 
 export function Footer({ onNavigate, onOpenPrivacy }) {
   return (
-    <footer className="text-left border-t border-[var(--line)] mt-8 px-5 pt-10 pb-6 bg-[linear-gradient(180deg,transparent,rgba(255,138,61,0.05)),var(--card)] text-[15px] text-[var(--mut)]">
+    <footer className="text-left border-t border-[var(--line)] mt-12 px-5 pt-10 pb-7 bg-[var(--surface)] text-[14.5px] text-[var(--mut)]">
       <div className="max-w-[1180px] mx-auto">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr] gap-8 lg:gap-10 items-start">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr] gap-8 lg:gap-20 items-start">
           <div className="sm:col-span-2 lg:col-span-1">
             <a
               href="#home"
@@ -24,13 +24,13 @@ export function Footer({ onNavigate, onOpenPrivacy }) {
           </div>
 
           <div>
-            <h4 className="m-0 mb-3 font-sans font-extrabold text-[13px] tracking-[0.12em] uppercase text-[#9B8CFF]">
+            <h4 className="m-0 mb-3 font-sans font-semibold text-[12px] tracking-[0.12em] uppercase text-[var(--eyebrow)]">
               Explore
             </h4>
             <div className="flex flex-col items-start">
               {[
                 ['home', 'Home'],
-                ['tool', 'Try it'],
+                ['tool', 'Workspace'],
                 ['how', 'How it works'],
               ].map(([id, label]) => (
                 <a
@@ -40,7 +40,7 @@ export function Footer({ onNavigate, onOpenPrivacy }) {
                     e.preventDefault();
                     onNavigate(id);
                   }}
-                  className="py-1 font-semibold text-[var(--ink)] no-underline transition-all hover:text-[var(--v)] hover:translate-x-1"
+                  className="py-1 font-medium text-[var(--ink)] no-underline transition-colors hover:text-[var(--accent)]"
                 >
                   {label}
                 </a>
@@ -49,24 +49,24 @@ export function Footer({ onNavigate, onOpenPrivacy }) {
           </div>
 
           <div>
-            <h4 className="m-0 mb-3 font-sans font-extrabold text-[13px] tracking-[0.12em] uppercase text-[#9B8CFF]">
+            <h4 className="m-0 mb-3 font-sans font-semibold text-[12px] tracking-[0.12em] uppercase text-[var(--eyebrow)]">
               Trust
             </h4>
             <button
               type="button"
               onClick={onOpenPrivacy}
-              className="py-1 font-semibold text-[var(--ink)] bg-transparent border-0 cursor-pointer transition-all hover:text-[var(--v)] hover:translate-x-1 text-left"
+              className="py-1 font-medium text-[var(--ink)] bg-transparent border-0 cursor-pointer transition-colors hover:text-[var(--accent)] text-left"
             >
-              Privacy
+              Privacy &amp; storage
             </button>
-            <p className="mt-2 max-w-[260px] leading-relaxed m-0">
+            <p className="mt-2 max-w-[260px] leading-relaxed m-0 text-sm">
               Uses Gemini JSON analysis with automatic local fallback. Drafts
               are saved only in your browser storage.
             </p>
           </div>
         </div>
 
-        <div className="mt-7 pt-4 border-t border-[var(--line)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-6 text-[14px]">
+        <div className="mt-7 pt-4 border-t border-[var(--line)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 sm:gap-6 text-[13.5px]">
           <span>© 2026 BriefReady · Built by Shrutika Gawande, Team ICode</span>
           <span>A structured brief draft helper, never a contract.</span>
         </div>

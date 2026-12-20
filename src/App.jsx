@@ -16,20 +16,33 @@ import { HomePage } from './components/HomePage.jsx';
 import { HowPage } from './components/HowPage.jsx';
 import { ToolPage } from './components/ToolPage.jsx';
 
-function parseHashPage() {
-  const h = (window.location.hash || '#home').slice(1);
-  return ['home', 'how', 'tool'].includes(h) ? h : 'home';
+const WORKSPACE_IDS = ['review', 'brief', 'checklist', 'questions'];
+const TAB_TO_WORKSPACE = ['review', 'brief', 'checklist', 'questions'];
+
+function parseHashRoute() {
+  const raw = (window.location.hash || '#home').slice(1);
+  const [pg, sub] = raw.split('/');
+  const page = ['home', 'how', 'tool'].includes(pg) ? pg : 'home';
+  const workspace = WORKSPACE_IDS.includes(sub) ? sub : null;
+  return { page, workspace };
 }
 
 export default function App() {
-  const [page, setPage] = useState(parseHashPage);
   const [initialDraft] = useState(() => loadDraftState());
+  const [route, setRoute] = useState(() => {
+    const parsed = parseHashRoute();
+    const fallbackWs =
+      TAB_TO_WORKSPACE[initialDraft?.tab || 0] || 'review';
+    return {
+      page: parsed.page,
+      workspace: parsed.workspace || fallbackWs,
+    };
+  });
 
   const [text, setText] = useState(initialDraft?.text || '');
   const [reply, setReply] = useState(initialDraft?.reply || '');
   const [localOnly, setLocalOnly] = useState(initialDraft?.localOnly || false);
   const [analysis, setAnalysis] = useState(initialDraft?.analysis || null);
-  const [tab, setTab] = useState(initialDraft?.tab || 0);
   const [history, setHistory] = useState(() => loadHistory());
 
   const [loading, setLoading] = useState(false);
@@ -39,7 +52,11 @@ export default function App() {
 
   useEffect(() => {
     const onHash = () => {
-      setPage(parseHashPage());
+      const parsed = parseHashRoute();
+      setRoute((prev) => ({
+        page: parsed.page,
+        workspace: parsed.workspace || prev.workspace,
+      }));
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', onHash);
@@ -47,12 +64,25 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    saveDraftState({ text, reply, tab, localOnly, analysis });
-  }, [text, reply, tab, localOnly, analysis]);
+    const tabIdx = Math.max(0, WORKSPACE_IDS.indexOf(route.workspace));
+    saveDraftState({ text, reply, tab: tabIdx, localOnly, analysis });
+  }, [text, reply, route.workspace, localOnly, analysis]);
 
-  const navigate = useCallback((nextPage) => {
-    window.location.hash = `#${nextPage}`;
-    setPage(nextPage);
+  const navigate = useCallback(
+    (nextPage, nextWorkspace = null) => {
+      const ws = nextWorkspace || route.workspace || 'review';
+      window.location.hash =
+        nextPage === 'tool' && analysis ? `#tool/${ws}` : `#${nextPage}`;
+      setRoute({ page: nextPage, workspace: ws });
+      window.scrollTo(0, 0);
+    },
+    [route.workspace, analysis]
+  );
+
+  const selectWorkspace = useCallback((ws) => {
+    if (!WORKSPACE_IDS.includes(ws)) return;
+    window.location.hash = `#tool/${ws}`;
+    setRoute({ page: 'tool', workspace: ws });
     window.scrollTo(0, 0);
   }, []);
 
@@ -114,8 +144,9 @@ export default function App() {
           localOnly,
         });
         setAnalysis(result);
-        setTab(0);
         setHistory(pushHistoryEntry(result));
+        window.location.hash = '#tool/review';
+        setRoute({ page: 'tool', workspace: 'review' });
         return true;
       } catch (err) {
         setError(err.message || 'Could not analyze this request.');
@@ -134,10 +165,9 @@ export default function App() {
       setModal({ open: false, type: null, payload: null });
       setText(ex.text);
       setReply(ex.reply || '');
-      navigate('tool');
       await runAnalysis(ex.text, ex.reply || '');
     },
-    [navigate, runAnalysis]
+    [runAnalysis]
   );
 
   const loadFromHistory = useCallback(
@@ -145,10 +175,9 @@ export default function App() {
       setModal({ open: false, type: null, payload: null });
       setText(entry.text);
       setReply(entry.reply || '');
-      navigate('tool');
       await runAnalysis(entry.text, entry.reply || '');
     },
-    [navigate, runAnalysis]
+    [runAnalysis]
   );
 
   const handleClear = useCallback(() => {
@@ -157,39 +186,39 @@ export default function App() {
     setAnalysis(null);
     setError('');
     clearDraftState();
+    window.location.hash = '#tool';
+    setRoute({ page: 'tool', workspace: 'review' });
   }, []);
 
   const closeModal = () => setModal({ open: false, type: null, payload: null });
 
   return (
     <>
-      <div className="blob b1" aria-hidden="true" />
-      <div className="blob b2" aria-hidden="true" />
-      <div className="blob b3" aria-hidden="true" />
-
       <Navbar
-        page={page}
-        onNavigate={navigate}
+        page={route.page}
+        onNavigate={(pg) => navigate(pg)}
         onOpenPrivacy={() => setModal({ open: true, type: 'privacy' })}
       />
 
       <main>
-        {page === 'home' && (
+        {route.page === 'home' && (
           <HomePage
-            onNavigate={navigate}
+            onNavigate={(pg) => navigate(pg)}
             onTryExample={() => loadExample(0)}
           />
         )}
 
-        {page === 'how' && <HowPage onNavigate={navigate} />}
+        {route.page === 'how' && (
+          <HowPage onNavigate={(pg) => navigate(pg)} />
+        )}
 
-        {page === 'tool' && (
+        {route.page === 'tool' && (
           <ToolPage
             text={text}
             reply={reply}
             localOnly={localOnly}
             analysis={analysis}
-            tab={tab}
+            workspace={route.workspace}
             loading={loading}
             error={error}
             history={history}
@@ -198,7 +227,7 @@ export default function App() {
             onToggleLocalOnly={setLocalOnly}
             onAnalyze={() => runAnalysis()}
             onClear={handleClear}
-            onSelectTab={setTab}
+            onSelectWorkspace={selectWorkspace}
             onUpdateAnalysis={(updater) =>
               setAnalysis((prev) => (prev ? updater(prev) : prev))
             }
@@ -224,7 +253,7 @@ export default function App() {
       </main>
 
       <Footer
-        onNavigate={navigate}
+        onNavigate={(pg) => navigate(pg)}
         onOpenPrivacy={() => setModal({ open: true, type: 'privacy' })}
       />
 
@@ -232,7 +261,7 @@ export default function App() {
         open={modal.open}
         title={
           modal.type === 'privacy'
-            ? 'Privacy'
+            ? 'Privacy & storage'
             : modal.type === 'examples'
             ? 'Pick an example'
             : modal.type === 'history'
@@ -242,17 +271,18 @@ export default function App() {
         onClose={closeModal}
       >
         {modal.type === 'privacy' && (
-          <div className="space-y-3">
+          <div className="space-y-3 text-sm leading-relaxed">
             <p className="m-0">
               BriefReady sends your request to its serverless{' '}
               <code>/api/analyze</code> endpoint (Google Gemini JSON mode) only
               when AI mode is active, and stores your drafts solely in your own
               browser’s <b>localStorage</b>.
             </p>
-            <p className="m-0 text-sm text-[var(--mut)]">
-              Toggle <b>Local-only mode</b> in the tool anytime to keep 100% of
-              analysis inside your browser with zero network requests. Always
-              review every point before sending anything to a client.
+            <p className="m-0 text-[var(--mut)]">
+              Toggle <b>Local-only (0 bytes sent)</b> in the workspace anytime
+              to keep 100% of analysis inside your browser with zero network
+              requests. Always review every point before sending anything to a
+              client.
             </p>
           </div>
         )}
@@ -264,10 +294,12 @@ export default function App() {
                 key={ex.name}
                 type="button"
                 onClick={() => loadExample(i)}
-                className="w-full text-left rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-3.5 cursor-pointer hover:border-[var(--v)] transition-colors"
+                className="w-full text-left rounded-xl border border-[var(--line)] bg-[var(--bg)] p-3.5 cursor-pointer hover:border-[var(--accent)] transition-colors"
               >
-                <b className="block text-[var(--ink)]">{ex.name}</b>
-                <span className="text-sm text-[var(--mut)]">
+                <b className="block text-[var(--ink)] text-sm mb-0.5">
+                  {ex.name}
+                </b>
+                <span className="text-xs text-[var(--mut)]">
                   {ex.text.slice(0, 95)}…
                 </span>
               </button>
@@ -288,13 +320,13 @@ export default function App() {
                     key={entry.id}
                     type="button"
                     onClick={() => loadFromHistory(entry)}
-                    className="w-full text-left rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-3.5 cursor-pointer hover:border-[var(--v)] transition-colors"
+                    className="w-full text-left rounded-xl border border-[var(--line)] bg-[var(--bg)] p-3.5 cursor-pointer hover:border-[var(--accent)] transition-colors"
                   >
                     <div className="flex justify-between items-center gap-2 mb-1">
                       <span className="text-xs text-[var(--mut)]">
                         {new Date(entry.createdAt).toLocaleString()}
                       </span>
-                      <span className="text-xs text-[var(--mut)]">
+                      <span className="text-xs text-[var(--mut)] font-mono">
                         ✓ {entry.counts.confirmed} · ! {entry.counts.unclear}{' '}
                         · ? {entry.counts.missing}
                       </span>
@@ -311,7 +343,7 @@ export default function App() {
                       setHistory(clearHistory());
                       showToast('History cleared');
                     }}
-                    className="br-btn text-sm"
+                    className="br-btn text-xs"
                   >
                     Clear saved history
                   </button>
@@ -323,7 +355,7 @@ export default function App() {
 
         {modal.type === 'preview' && (
           <div>
-            <pre className="whitespace-pre-wrap bg-[var(--bg)] p-3.5 rounded-[14px] font-mono text-[14px] leading-relaxed m-0">
+            <pre className="whitespace-pre-wrap bg-[var(--bg)] border border-[var(--line)] p-3.5 rounded-xl font-mono text-[13.5px] leading-relaxed m-0">
               {modal.payload?.content}
             </pre>
             <div className="mt-3.5">
@@ -342,7 +374,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[var(--ink)] text-[var(--bg)] px-5 py-2.5 rounded-full font-semibold z-20 shadow-lg"
+          className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[var(--ink)] text-[var(--bg)] px-4 py-2 rounded-full text-sm font-medium z-30 shadow-lg"
         >
           {toast}
         </div>

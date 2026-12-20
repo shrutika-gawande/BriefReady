@@ -1,131 +1,142 @@
 import { CountUp } from './CountUp.jsx';
 
-function TiltCard({ icon, title, desc }) {
-  const handleMove = (e) => {
-    const el = e.currentTarget;
-    const r = el.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width - 0.5;
-    const y = (e.clientY - r.top) / r.height - 0.5;
-    el.style.transform = `perspective(700px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateY(-4px)`;
-  };
-
-  const handleLeave = (e) => {
-    e.currentTarget.style.transform = '';
-  };
-
-  return (
-    <div
-      onMouseMove={handleMove}
-      onMouseLeave={handleLeave}
-      className="br-card tilt p-5"
-    >
-      <div className="text-[34px] mb-2">{icon}</div>
-      <h3 className="m-0 mb-1.5 text-lg">{title}</h3>
-      <p className="m-0 text-sm text-[var(--mut)]">{desc}</p>
-    </div>
-  );
-}
+const FEATURES = [
+  {
+    num: '01',
+    title: 'Quotes everything',
+    desc: 'Every confirmed point shows the client’s own words, highlighted directly in the original message.',
+  },
+  {
+    num: '02',
+    title: 'Flags the fuzzy',
+    desc: 'Subjective words like “modern”, “simple” and “ASAP” are caught before they become costly assumptions.',
+  },
+  {
+    num: '03',
+    title: 'Asks, never assumes',
+    desc: 'Move cleanly through dedicated Review, Brief, Checklist and Questions workspaces.',
+  },
+];
 
 export function HomePage({ onNavigate, onTryExample }) {
   return (
-    <section className="page-enter max-w-[1180px] mx-auto px-5 pt-6 pb-16">
-      <div className="grid grid-cols-1 md:grid-cols-[1.1fr_0.9fr] gap-8 items-center min-h-[66vh]">
+    <section className="page-enter max-w-[1180px] mx-auto px-5 pt-8 pb-16">
+      <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-10 items-center min-h-[58vh] py-4">
         <div>
-          <span className="inline-block bg-[rgba(255,138,61,0.14)] text-[var(--v)] font-extrabold text-[12px] tracking-[0.06em] uppercase rounded-full px-3.5 py-1.5 mb-4">
+          <span className="inline-flex items-center gap-2 border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--eyebrow)] font-medium text-[12px] tracking-[0.04em] uppercase rounded-full px-3.5 py-1.5 mb-5">
             Gemini JSON · Schema Validated · 11 Topics Checked
           </span>
-          <h1 className="text-[clamp(34px,5.5vw,60px)] leading-[1.05] m-0 mb-4 tracking-[-1.5px]">
+          <h1 className="text-[clamp(34px,5vw,56px)] leading-[1.08] m-0 mb-4 tracking-[-1.2px]">
             Turn vague requests into <span className="gt">clear briefs</span>
           </h1>
-          <p className="text-[19px] text-[var(--mut)] max-w-[520px] m-0">
-            Paste what your client wrote. BriefReady shows what is confirmed,
-            what is fuzzy and what is missing, then writes the questions to ask.
-            No guessing.
+          <p className="text-[17.5px] text-[var(--mut)] max-w-[500px] m-0 leading-relaxed">
+            Paste what your client wrote. BriefReady separates what is
+            confirmed, what is fuzzy and what is missing—then guides you through
+            review, brief drafting, deliverables and client questions.
           </p>
-          <div className="flex flex-wrap items-center gap-2.5 mt-5">
+          <div className="flex flex-wrap items-center gap-3 mt-6">
             <a
               href="#tool"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('tool');
               }}
-              className="br-btn br-btn-primary no-underline"
+              className="br-btn br-btn-primary no-underline px-5 py-2.5"
             >
-              Try it now →
+              Open workspace →
             </a>
-            <button type="button" onClick={onTryExample} className="br-btn">
+            <button
+              type="button"
+              onClick={onTryExample}
+              className="br-btn px-5 py-2.5"
+            >
               See an example
             </button>
           </div>
         </div>
 
-        <div className="relative h-[340px]" aria-hidden="true">
-          <div className="fc top-[10px] left-[10px]">
-            <span className="tag tag-u">Unclear</span>
-            <i className="mt-1">“modern”</i>
-            Which style do you mean?
+        <div className="space-y-3" aria-hidden="true">
+          <div className="fc-quiet flex items-start justify-between gap-4">
+            <div>
+              <span className="tag tag-c">Confirmed</span>
+              <p className="m-0 mt-2 text-sm text-[var(--ink)] font-medium">
+                “a contact form and our menu”
+              </p>
+              <span className="text-xs text-[var(--mut)]">
+                Explicitly stated in client request
+              </span>
+            </div>
+            <span className="text-xs text-[var(--mut)] font-mono">Features</span>
           </div>
-          <div
-            className="fc top-[110px] right-0"
-            style={{ animationDelay: '-1.5s' }}
-          >
-            <span className="tag tag-c">Confirmed</span>
-            <i className="mt-1">“a contact form”</i>
-            Stated by the client
+
+          <div className="fc-quiet flex items-start justify-between gap-4">
+            <div>
+              <span className="tag tag-u">Unclear</span>
+              <p className="m-0 mt-2 text-sm text-[var(--ink)] font-medium">
+                “modern” · “ASAP”
+              </p>
+              <span className="text-xs text-[var(--mut)]">
+                Flagged for clarification before scoping
+              </span>
+            </div>
+            <span className="text-xs text-[var(--mut)] font-mono">
+              Design / Time
+            </span>
           </div>
-          <div
-            className="fc top-[220px] left-[50px]"
-            style={{ animationDelay: '-3s' }}
-          >
-            <span className="tag tag-m">Missing</span>
-            <i className="mt-1">Budget</i>
-            To be confirmed
+
+          <div className="fc-quiet flex items-start justify-between gap-4">
+            <div>
+              <span className="tag tag-m">Missing</span>
+              <p className="m-0 mt-2 text-sm text-[var(--ink)] font-medium">
+                Budget &amp; Definition of done
+              </p>
+              <span className="text-xs text-[var(--mut)]">
+                Marked To be confirmed automatically
+              </span>
+            </div>
+            <span className="text-xs text-[var(--mut)] font-mono">Open</span>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-[18px] mt-6">
-        <TiltCard
-          icon="🔍"
-          title="Quotes everything"
-          desc="Every confirmed point shows the client’s own words, highlighted in the original message."
-        />
-        <TiltCard
-          icon="🚩"
-          title="Flags the fuzzy"
-          desc="Words like “modern”, “simple” and “ASAP” are caught before they become expensive guesses."
-        />
-        <TiltCard
-          icon="💬"
-          title="Asks, never assumes"
-          desc="Get an editable brief, a decision checklist and questions to copy and send."
-        />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
+        {FEATURES.map((f) => (
+          <div key={f.num} className="br-card p-5 transition-colors hover:border-[var(--line-strong)]">
+            <span className="text-xs font-mono text-[var(--accent)] tracking-wider block mb-2.5">
+              {f.num}
+            </span>
+            <h3 className="m-0 mb-1.5 text-[18px]">{f.title}</h3>
+            <p className="m-0 text-sm text-[var(--mut)] leading-relaxed">
+              {f.desc}
+            </p>
+          </div>
+        ))}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-6">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5">
         <div className="sum-card sum-c">
           <b className="num">
             <CountUp target={11} />
           </b>
-          <span className="mt-2 block">topics checked</span>
+          <span className="mt-1.5 block text-sm text-[var(--mut)]">
+            project topics checked
+          </span>
         </div>
-        <div
-          className="sum-card sum-u"
-          style={{ animationDelay: '120ms' }}
-        >
+        <div className="sum-card sum-u">
           <b className="num">
-            <CountUp target={3} />
+            <CountUp target={4} />
           </b>
-          <span className="mt-2 block">honest labels</span>
+          <span className="mt-1.5 block text-sm text-[var(--mut)]">
+            focused studio workspaces
+          </span>
         </div>
-        <div
-          className="sum-card sum-m"
-          style={{ animationDelay: '240ms' }}
-        >
+        <div className="sum-card sum-m">
           <b className="num">
             <CountUp target={100} />%
           </b>
-          <span className="mt-2 block">schema-validated &amp; fallback ready</span>
+          <span className="mt-1.5 block text-sm text-[var(--mut)]">
+            schema-validated &amp; fallback ready
+          </span>
         </div>
       </div>
     </section>

@@ -25,12 +25,12 @@ export function Modal({ open, title, onClose, children }) {
         if (e.target === ref.current) onClose();
       }}
     >
-      <div className="flex justify-between items-center px-5 py-4 bg-[var(--v)] text-[#1A1209]">
-        <b className="text-lg">{title}</b>
+      <div className="flex justify-between items-center px-5 py-4 border-b border-[var(--line)] bg-[var(--surface-2)] text-[var(--ink)]">
+        <b className="text-base font-semibold">{title}</b>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-full border-0 bg-black/20 text-[#1A1209] px-3 py-1.5 font-semibold cursor-pointer hover:bg-black/30"
+          className="rounded-full border border-[var(--line-strong)] bg-transparent text-[var(--mut)] px-3 py-1 text-sm font-medium cursor-pointer hover:text-[var(--ink)] hover:border-[var(--mut)]"
         >
           Close ✕
         </button>

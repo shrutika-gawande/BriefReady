@@ -1,15 +1,20 @@
-import { Fragment, useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { EXAMPLES, TOPICS } from '../lib/topics.js';
 import { getTopicName } from '../lib/schema.js';
 import { CountUp } from './CountUp.jsx';
 
-const STATUS_META = {
-  c: { icon: '✓', title: 'Confirmed', sub: 'Stated by the client', cls: 'sum-c' },
-  u: { icon: '!', title: 'Unclear', sub: 'Vague wording to clarify', cls: 'sum-u' },
-  m: { icon: '?', title: 'Missing', sub: 'Decisions still open', cls: 'sum-m' },
-};
+const WORKSPACES = [
+  { id: 'review', label: 'Review', step: '01', desc: 'Highlights & 11-topic audit' },
+  { id: 'brief', label: 'Brief', step: '02', desc: 'Structured draft & export' },
+  { id: 'checklist', label: 'Checklist', step: '03', desc: 'Deliverables & TBC board' },
+  { id: 'questions', label: 'Questions', step: '04', desc: 'Client reply composer' },
+];
 
-const TABS = ['Review', 'Brief', 'Checklist', 'Questions'];
+const STATUS_META = {
+  c: { icon: '✓', title: 'Confirmed', sub: 'Stated by client', cls: 'sum-c' },
+  u: { icon: '!', title: 'Unclear', sub: 'Needs clarity', cls: 'sum-u' },
+  m: { icon: '?', title: 'Missing', sub: 'Still open', cls: 'sum-m' },
+};
 
 function buildHighlightedSegments(combinedText, items) {
   if (!combinedText) return [];
@@ -35,7 +40,7 @@ export function ToolPage({
   reply,
   localOnly,
   analysis,
-  tab,
+  workspace,
   loading,
   error,
   history,
@@ -44,7 +49,7 @@ export function ToolPage({
   onToggleLocalOnly,
   onAnalyze,
   onClear,
-  onSelectTab,
+  onSelectWorkspace,
   onUpdateAnalysis,
   onOpenExamples,
   onOpenHistory,
@@ -52,10 +57,12 @@ export function ToolPage({
   onPreviewQuestions,
   onCopy,
 }) {
+  const [editingInput, setEditingInput] = useState(!analysis);
   const [showReply, setShowReply] = useState(Boolean(reply));
   const [newItemText, setNewItemText] = useState('');
   const [flashId, setFlashId] = useState(null);
-  const resultsRef = useRef(null);
+  const [reviewFilter, setReviewFilter] = useState('all');
+  const [showOriginalInBrief, setShowOriginalInBrief] = useState(false);
 
   const counts = useMemo(() => {
     if (!analysis) return { c: 0, u: 0, m: 0 };
@@ -73,25 +80,24 @@ export function ToolPage({
   const handleAnalyzeClick = async () => {
     const ok = await onAnalyze();
     if (ok) {
-      setTimeout(() => {
-        resultsRef.current?.scrollIntoView({ behavior: 'smooth' });
-      }, 60);
+      setEditingInput(false);
     }
   };
 
   const handleHighlightClick = (ids) => {
     if (!ids.length) return;
-    onSelectTab(0);
+    onSelectWorkspace('review');
+    setReviewFilter('all');
     const targetId = ids[0];
     setFlashId(null);
     setTimeout(() => {
       setFlashId(targetId);
       const el = document.getElementById(`it-${targetId}`);
       el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    }, 40);
+    }, 50);
   };
 
-  const briefText = () => {
+  const briefText = useMemo(() => {
     if (!analysis) return '';
     return (
       'PROJECT BRIEF (DRAFT)\n\n' +
@@ -101,9 +107,9 @@ export function ToolPage({
       '\n\nORIGINAL REQUEST (verbatim)\n' +
       analysis.combinedText
     );
-  };
+  }, [analysis]);
 
-  const questionsText = () => {
+  const questionsText = useMemo(() => {
     if (!analysis) return '';
     const selected = analysis.qs.filter((q) => q.on);
     if (!selected.length) return '';
@@ -112,10 +118,10 @@ export function ToolPage({
       selected.map((q, idx) => `${idx + 1}. ${q.t}`).join('\n') +
       '\n\nThank you!'
     );
-  };
+  }, [analysis]);
 
   const handleDownloadBrief = () => {
-    const blob = new Blob([briefText()], { type: 'text/markdown' });
+    const blob = new Blob([briefText], { type: 'text/markdown' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -192,159 +198,292 @@ export function ToolPage({
       : analysis.qs.slice(0, 8)
     : [];
 
-  return (
-    <section className="page-enter max-w-[1180px] mx-auto px-5 pt-7 pb-16">
-      <p className="text-[#9B8CFF] font-extrabold tracking-[0.14em] text-[13px] uppercase m-0 mb-1.5">
-        Review a client request
-      </p>
-      <h1 className="text-[36px] leading-tight m-0 mb-4">
-        Review a <span className="gt">request</span>
-      </h1>
+  const confirmedChecklistCount = analysis
+    ? analysis.list.filter((i) => !i.tbc).length
+    : 0;
+  const tbcChecklistCount = analysis
+    ? analysis.list.filter((i) => i.tbc).length
+    : 0;
+  const activeQuestionsCount = analysis
+    ? analysis.qs.filter((q) => q.on).length
+    : 0;
 
-      <div className="br-card p-5 mb-[18px]">
-        <div className="flex flex-wrap justify-between items-center gap-2 mb-1.5">
-          <label htmlFor="inp" className="text-sm text-[var(--mut)]">
-            Paste one project request (English works best, up to 6000 characters)
-          </label>
-          <span className="text-xs text-[var(--mut)]">
-            {text.length} / 6000
-          </span>
-        </div>
+  const badgeCountForWorkspace = (id) => {
+    if (!analysis) return null;
+    if (id === 'review') return `${counts.c + counts.u}`;
+    if (id === 'brief') return '11';
+    if (id === 'checklist') return `${analysis.list.length}`;
+    if (id === 'questions') return `${activeQuestionsCount}`;
+    return null;
+  };
 
-        <textarea
-          id="inp"
-          rows={5}
-          maxLength={6000}
-          value={text}
-          onChange={(e) => onChangeText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-              e.preventDefault();
-              handleAnalyzeClick();
-            }
-          }}
-          placeholder={`Example: ${EXAMPLES[0].text}`}
-          className="br-input"
-        />
-
-        <div className="mt-3">
-          <button
-            type="button"
-            onClick={() => setShowReply((s) => !s)}
-            className="text-sm font-semibold text-[#9B8CFF] bg-transparent border-0 p-0 cursor-pointer hover:underline"
-          >
-            {showReply || reply
-              ? '▾ Optional client follow-up reply'
-              : '▸ Add optional client follow-up reply'}
-          </button>
-
-          {(showReply || reply) && (
-            <div className="mt-2">
-              <textarea
-                id="reply-inp"
-                rows={3}
-                maxLength={6000}
-                value={reply}
-                onChange={(e) => onChangeReply(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                    e.preventDefault();
-                    handleAnalyzeClick();
-                  }
-                }}
-                placeholder="Paste the client's reply to your clarifying questions to re-evaluate the brief..."
-                className="br-input"
-              />
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 mt-3.5">
-          <button
-            type="button"
-            onClick={handleAnalyzeClick}
-            disabled={loading}
-            className="br-btn br-btn-primary"
-          >
-            {loading ? 'Analysing…' : 'Review request ✨'}
-          </button>
-          <button type="button" onClick={onOpenExamples} className="br-btn">
-            Examples
-          </button>
-          {history.length > 0 && (
-            <button type="button" onClick={onOpenHistory} className="br-btn">
-              Recent ({history.length})
+  // Input Studio View (shown when no analysis exists OR user clicked "Edit request")
+  if (!analysis || editingInput) {
+    return (
+      <section className="page-enter max-w-[840px] mx-auto px-5 pt-8 pb-16">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <p className="text-[var(--eyebrow)] font-semibold tracking-[0.14em] text-[12px] uppercase m-0 mb-1">
+              BriefReady Studio
+            </p>
+            <h1 className="text-[32px] leading-tight m-0">
+              {analysis ? 'Update client ' : 'Review a '}
+              <span className="gt">request</span>
+            </h1>
+          </div>
+          {analysis && (
+            <button
+              type="button"
+              onClick={() => setEditingInput(false)}
+              className="br-btn"
+            >
+              ← Back to {WORKSPACES.find((w) => w.id === workspace)?.label || 'Review'}
             </button>
           )}
-          <button type="button" onClick={onClear} className="br-btn">
-            Clear
-          </button>
-
-          <label className="ml-auto inline-flex items-center gap-2 text-sm text-[var(--mut)] cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={localOnly}
-              onChange={(e) => onToggleLocalOnly(e.target.checked)}
-              className="accent-[var(--v)] w-4 h-4"
-            />
-            Local-only mode (0 bytes sent)
-          </label>
         </div>
 
-        <div className="mt-2 flex flex-wrap justify-between items-center gap-2">
-          <span className="text-xs text-[var(--mut)]">
-            Ctrl+Enter also works · Saved automatically in browser storage
-          </span>
-        </div>
-
-        {error && (
-          <div role="alert" className="text-[var(--mit)] mt-2.5 font-semibold">
-            {error}
-          </div>
-        )}
-      </div>
-
-      {analysis && (
-        <div ref={resultsRef}>
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span
-              className={`tag ${
-                analysis.mode === 'gemini' ? 'tag-c' : 'tag-e'
-              }`}
-            >
-              {analysis.mode === 'gemini'
-                ? 'Gemini AI · Schema Validated'
-                : 'Local Fallback Analyzer · Schema Validated'}
+        <div className="br-card p-6">
+          <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+            <label htmlFor="inp" className="text-sm text-[var(--mut)]">
+              Paste one project request (English works best, up to 6000 characters)
+            </label>
+            <span className="text-xs font-mono text-[var(--mut)]">
+              {text.length} / 6000
             </span>
-            {analysis.fallbackReason && (
-              <span className="text-[var(--mut)]">{analysis.fallbackReason}</span>
+          </div>
+
+          <textarea
+            id="inp"
+            rows={6}
+            maxLength={6000}
+            value={text}
+            onChange={(e) => onChangeText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                handleAnalyzeClick();
+              }
+            }}
+            placeholder={`Example: ${EXAMPLES[0].text}`}
+            className="br-input leading-relaxed"
+          />
+
+          <div className="mt-3.5">
+            <button
+              type="button"
+              onClick={() => setShowReply((s) => !s)}
+              className="text-sm font-medium text-[var(--eyebrow)] bg-transparent border-0 p-0 cursor-pointer hover:text-[var(--accent)] transition-colors"
+            >
+              {showReply || reply
+                ? '▾ Optional client follow-up reply'
+                : '▸ Add optional client follow-up reply'}
+            </button>
+
+            {(showReply || reply) && (
+              <div className="mt-2.5">
+                <textarea
+                  id="reply-inp"
+                  rows={3}
+                  maxLength={6000}
+                  value={reply}
+                  onChange={(e) => onChangeReply(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                      e.preventDefault();
+                      handleAnalyzeClick();
+                    }
+                  }}
+                  placeholder="Paste the client's reply to your clarifying questions to re-evaluate the brief..."
+                  className="br-input"
+                />
+              </div>
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-[18px]">
-            {(['c', 'u', 'm']).map((k, idx) => {
+          <div className="flex flex-wrap items-center gap-2.5 mt-5 pt-4 border-t border-[var(--line)]">
+            <button
+              type="button"
+              onClick={handleAnalyzeClick}
+              disabled={loading}
+              className="br-btn br-btn-primary px-5 py-2.5"
+            >
+              {loading ? 'Analysing…' : 'Review request →'}
+            </button>
+            <button type="button" onClick={onOpenExamples} className="br-btn">
+              Examples
+            </button>
+            {history.length > 0 && (
+              <button type="button" onClick={onOpenHistory} className="br-btn">
+                Recent ({history.length})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                onClear();
+                setEditingInput(true);
+              }}
+              className="br-btn"
+            >
+              Clear
+            </button>
+
+            <label className="ml-auto inline-flex items-center gap-2 text-xs sm:text-sm text-[var(--mut)] cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={localOnly}
+                onChange={(e) => onToggleLocalOnly(e.target.checked)}
+                className="accent-[var(--accent)] w-4 h-4"
+              />
+              Local-only (0 bytes sent)
+            </label>
+          </div>
+
+          <div className="mt-2.5 text-xs text-[var(--mut)]">
+            Ctrl+Enter to analyse · Saved automatically in browser storage
+          </div>
+
+          {error && (
+            <div role="alert" className="text-[var(--mi-tx)] mt-3 text-sm font-medium">
+              {error}
+            </div>
+          )}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="page-enter max-w-[1180px] mx-auto px-5 pt-6 pb-16">
+      {/* Compact Top Context Strip */}
+      <div className="br-card px-5 py-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            <span className={`tag ${analysis.mode === 'gemini' ? 'tag-c' : 'tag-e'}`}>
+              {analysis.mode === 'gemini' ? 'Gemini AI' : 'Local Fallback'}
+            </span>
+            <span className="text-xs text-[var(--mut)]">
+              ✓ {counts.c} Confirmed · ! {counts.u} Unclear · ? {counts.m} Missing
+            </span>
+          </div>
+          <p className="m-0 text-sm text-[var(--ink)] truncate max-w-[620px]">
+            “{analysis.text}”
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setEditingInput(true)}
+            className="br-btn text-xs py-1.5 px-3.5"
+          >
+            Edit request
+          </button>
+          <button
+            type="button"
+            onClick={onOpenExamples}
+            className="br-btn text-xs py-1.5 px-3.5"
+          >
+            Examples
+          </button>
+          {history.length > 0 && (
+            <button
+              type="button"
+              onClick={onOpenHistory}
+              className="br-btn text-xs py-1.5 px-3.5"
+            >
+              Recent ({history.length})
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              onClear();
+              setEditingInput(true);
+            }}
+            className="br-btn text-xs py-1.5 px-3.5"
+          >
+            New
+          </button>
+        </div>
+      </div>
+
+      {/* Dedicated 4-Workspace Navigation Bar */}
+      <div
+        role="tablist"
+        aria-label="Brief workspaces"
+        className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-6"
+      >
+        {WORKSPACES.map((ws) => {
+          const active = workspace === ws.id;
+          const badge = badgeCountForWorkspace(ws.id);
+          return (
+            <button
+              key={ws.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onSelectWorkspace(ws.id)}
+              className={`text-left rounded-2xl p-3.5 border transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[var(--surface-2)] border-[var(--accent)] shadow-[var(--sh)]'
+                  : 'bg-[var(--surface)] border-[var(--line)] hover:border-[var(--line-strong)]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <span
+                  className={`font-mono text-[11px] ${
+                    active ? 'text-[var(--accent)]' : 'text-[var(--mut)]'
+                  }`}
+                >
+                  {ws.step}
+                </span>
+                {badge !== null && (
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[var(--bg)] border border-[var(--line)] text-[var(--mut)]">
+                    {badge}
+                  </span>
+                )}
+              </div>
+              <div
+                className={`font-semibold text-[15px] ${
+                  active ? 'text-[var(--ink)]' : 'text-[var(--mut)]'
+                }`}
+              >
+                {ws.label}
+              </div>
+              <div className="text-xs text-[var(--mut)] mt-0.5">{ws.desc}</div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* {analysis.fallbackReason && (
+        <div className="mb-5 px-4 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--line)] text-xs text-[var(--mut)] flex items-center justify-between gap-2">
+          <span>Mode note: {analysis.fallbackReason}</span>
+        </div>
+      )} */}
+
+      {/* WORKSPACE 1: REVIEW */}
+      {workspace === 'review' && (
+        <div className="page-enter space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            {(['c', 'u', 'm']).map((k) => {
               const meta = STATUS_META[k];
               const val = counts[k];
               const pct = Math.round((val / totalCount) * 100);
               return (
-                <div
-                  key={k}
-                  className={`sum-card ${meta.cls}`}
-                  style={{ animationDelay: `${idx * 120}ms` }}
-                >
-                  <b className="num">
-                    <CountUp target={val} />
-                  </b>
-                  <em className="not-italic font-extrabold flex items-center gap-2 mt-2">
-                    <span className="w-[22px] h-[22px] rounded-full bg-[var(--ac)] text-[#13121C] grid place-items-center text-[13px]">
-                      {meta.icon}
+                <div key={k} className={`sum-card ${meta.cls}`}>
+                  <div className="flex items-baseline justify-between">
+                    <b className="num">
+                      <CountUp target={val} />
+                    </b>
+                    <span className="text-xs font-mono text-[var(--mut)]">
+                      {pct}%
                     </span>
-                    {meta.title}
-                  </em>
-                  <small className="block text-[var(--mut)] font-medium mt-0.5">
-                    {meta.sub}
-                  </small>
-                  <span className="sum-bar block h-1.5 rounded-full bg-[var(--line)] mt-3 overflow-hidden">
+                  </div>
+                  <div className="font-semibold text-sm mt-1">{meta.title}</div>
+                  <div className="text-xs text-[var(--mut)]">{meta.sub}</div>
+                  <span className="sum-bar block h-1 rounded-full bg-[var(--line)] mt-3 overflow-hidden">
                     <i style={{ width: `${pct}%` }} />
                   </span>
                 </div>
@@ -352,15 +491,17 @@ export function ToolPage({
             })}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-[18px] items-start">
-            <section className="br-card p-5 md:sticky md:top-[84px]">
-              <h2 className="text-[22px] m-0 mb-2">Original wording</h2>
-              <p className="text-sm text-[var(--mut)] m-0 mb-3">
-                <mark className="hl-mark hl-c">Confirmed</mark>{' '}
-                <mark className="hl-mark hl-u">Unclear</mark> Click a highlight
-                to jump to its card.
+          <div className="grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-5 items-start">
+            <section className="br-card p-5 lg:sticky lg:top-[76px]">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <h2 className="text-[20px] m-0">Original wording</h2>
+                <span className="text-xs text-[var(--mut)]">Click highlight</span>
+              </div>
+              <p className="text-xs text-[var(--mut)] m-0 mb-3.5 flex items-center gap-2">
+                <mark className="hl-mark hl-c">Confirmed</mark>
+                <mark className="hl-mark hl-u">Unclear</mark>
               </p>
-              <div className="whitespace-pre-wrap break-words max-h-[50vh] md:max-h-[calc(100vh-240px)] min-h-[120px] overflow-auto leading-[1.8]">
+              <div className="whitespace-pre-wrap break-words max-h-[48vh] lg:max-h-[calc(100vh-250px)] min-h-[140px] overflow-auto leading-[1.85] text-[15px] p-3.5 rounded-xl bg-[var(--bg)] border border-[var(--line)]">
                 {segments.map((seg) =>
                   seg.covering.length > 0 ? (
                     <mark
@@ -384,104 +525,236 @@ export function ToolPage({
             </section>
 
             <section className="br-card p-5">
-              <div className="flex gap-1.5 flex-wrap mb-3.5" role="tablist">
-                {TABS.map((label, idx) => (
-                  <button
-                    key={label}
-                    type="button"
-                    role="tab"
-                    aria-selected={tab === idx}
-                    onClick={() => onSelectTab(idx)}
-                    className={`br-btn text-sm ${
-                      tab === idx
-                        ? '!bg-[var(--v)] !text-[#1A1209] !border-transparent'
-                        : ''
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <div aria-live="polite">
-                {tab === 0 && (
-                  <ReviewPane
-                    analysis={analysis}
-                    flashId={flashId}
-                  />
-                )}
-
-                {tab === 1 && (
-                  <BriefPane
-                    analysis={analysis}
-                    onEdit={handleBriefEdit}
-                    onCopy={() => onCopy(briefText())}
-                    onPreview={() => onPreviewBrief(briefText())}
-                    onDownload={handleDownloadBrief}
-                  />
-                )}
-
-                {tab === 2 && (
-                  <ChecklistPane
-                    analysis={analysis}
-                    newItemText={newItemText}
-                    onChangeNewItem={setNewItemText}
-                    onToggle={handleChecklistToggle}
-                    onEdit={handleChecklistEdit}
-                    onDelete={handleChecklistDelete}
-                    onAdd={handleChecklistAdd}
-                    onCopy={() =>
-                      onCopy(
-                        'DELIVERABLES CHECKLIST\n' +
-                          analysis.list
-                            .map((i) => `${i.done ? '[x] ' : '[ ] '}${i.text}`)
-                            .join('\n')
-                      )
-                    }
-                  />
-                )}
-
-                {tab === 3 && (
-                  <QuestionsPane
-                    analysis={analysis}
-                    visibleQuestions={visibleQuestions}
-                    onToggle={handleQuestionToggle}
-                    onEdit={handleQuestionEdit}
-                    onShowMore={handleShowAllQuestions}
-                    onCopy={() => onCopy(questionsText())}
-                    onPreview={() =>
-                      onPreviewQuestions(
-                        questionsText() || 'No questions selected.'
-                      )
-                    }
-                  />
-                )}
-              </div>
+              <ReviewPane
+                analysis={analysis}
+                flashId={flashId}
+                filter={reviewFilter}
+                onFilterChange={setReviewFilter}
+                onNextWorkspace={() => onSelectWorkspace('brief')}
+              />
             </section>
           </div>
+        </div>
+      )}
+
+      {/* WORKSPACE 2: BRIEF */}
+      {workspace === 'brief' && (
+        <div className="page-enter grid grid-cols-1 lg:grid-cols-[7fr_5fr] gap-5 items-start">
+          <section className="br-card p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-[var(--line)]">
+              <div>
+                <h2 className="text-[22px] m-0">Structured Brief Editor</h2>
+                <p className="text-sm text-[var(--mut)] m-0 mt-0.5">
+                  Edit any section below. Unconfirmed topics stay marked until verified.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowOriginalInBrief((v) => !v)}
+                className="br-btn text-xs py-1.5 px-3"
+              >
+                {showOriginalInBrief ? 'Hide original text' : 'Peek original text'}
+              </button>
+            </div>
+
+            {showOriginalInBrief && (
+              <div className="mb-5 p-3.5 rounded-xl bg-[var(--bg)] border border-[var(--line)] text-sm text-[var(--mut)] whitespace-pre-wrap leading-relaxed">
+                {analysis.combinedText}
+              </div>
+            )}
+
+            <BriefEditorPane
+              analysis={analysis}
+              onEdit={handleBriefEdit}
+            />
+          </section>
+
+          <aside className="br-card p-5 lg:sticky lg:top-[76px]">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h3 className="text-[17px] m-0">Live Brief Output</h3>
+              <span className="text-xs font-mono text-[var(--mut)]">Markdown</span>
+            </div>
+            <pre className="whitespace-pre-wrap bg-[var(--bg)] border border-[var(--line)] p-3.5 rounded-xl font-mono text-[12.5px] leading-relaxed max-h-[54vh] overflow-auto m-0 text-[var(--ink)]">
+              {briefText}
+            </pre>
+            <div className="flex flex-wrap gap-2 mt-4">
+              <button
+                type="button"
+                onClick={() => onCopy(briefText)}
+                className="br-btn br-btn-primary"
+              >
+                Copy brief
+              </button>
+              <button
+                type="button"
+                onClick={() => onPreviewBrief(briefText)}
+                className="br-btn"
+              >
+                Full preview
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadBrief}
+                className="br-btn"
+              >
+                Download .md
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* WORKSPACE 3: CHECKLIST */}
+      {workspace === 'checklist' && (
+        <div className="page-enter space-y-5">
+          <div className="br-card p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-[22px] m-0">Deliverables &amp; TBC Board</h2>
+              <p className="text-sm text-[var(--mut)] m-0 mt-0.5">
+                {confirmedChecklistCount} confirmed deliverables · {tbcChecklistCount}{' '}
+                items still To Be Confirmed
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 flex-1 max-w-[520px]">
+              <input
+                type="text"
+                value={newItemText}
+                onChange={(e) => setNewItemText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleChecklistAdd();
+                  }
+                }}
+                placeholder="Add deliverable or task..."
+                className="br-input flex-1 min-w-[180px]"
+              />
+              <button type="button" onClick={handleChecklistAdd} className="br-btn">
+                Add
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onCopy(
+                    'DELIVERABLES CHECKLIST\n' +
+                      analysis.list
+                        .map((i) => `${i.done ? '[x] ' : '[ ] '}${i.text}`)
+                        .join('\n')
+                  )
+                }
+                className="br-btn br-btn-primary"
+              >
+                Copy checklist
+              </button>
+            </div>
+          </div>
+
+          <ChecklistBoard
+            analysis={analysis}
+            onToggle={handleChecklistToggle}
+            onEdit={handleChecklistEdit}
+            onDelete={handleChecklistDelete}
+          />
+        </div>
+      )}
+
+      {/* WORKSPACE 4: QUESTIONS */}
+      {workspace === 'questions' && (
+        <div className="page-enter grid grid-cols-1 lg:grid-cols-[6fr_6fr] gap-5 items-start">
+          <section className="br-card p-6">
+            <div className="mb-4 pb-3 border-b border-[var(--line)]">
+              <h2 className="text-[22px] m-0">Clarifying Questions</h2>
+              <p className="text-sm text-[var(--mut)] m-0 mt-0.5">
+                Untick questions to omit them, or edit any wording before sending.
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              {visibleQuestions.map((q) => (
+                <div key={q.id} className="flex gap-2.5 items-center">
+                  <input
+                    type="checkbox"
+                    checked={q.on}
+                    onChange={(e) => handleQuestionToggle(q.id, e.target.checked)}
+                    aria-label="Include question"
+                    className="w-[18px] h-[18px] shrink-0 accent-[var(--accent)]"
+                  />
+                  <input
+                    type="text"
+                    value={q.t}
+                    onChange={(e) => handleQuestionEdit(q.id, e.target.value)}
+                    aria-label="Question text"
+                    className="br-input"
+                  />
+                </div>
+              ))}
+            </div>
+
+            {analysis.qs.length > 8 && !analysis.all && (
+              <button
+                type="button"
+                onClick={handleShowAllQuestions}
+                className="br-btn mt-4"
+              >
+                Show {analysis.qs.length - 8} more
+              </button>
+            )}
+          </section>
+
+          <aside className="br-card p-6 lg:sticky lg:top-[76px]">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <h3 className="text-[18px] m-0">Client Message Preview</h3>
+              <span className="text-xs font-mono text-[var(--mut)]">
+                {activeQuestionsCount} selected
+              </span>
+            </div>
+            <pre className="whitespace-pre-wrap bg-[var(--bg)] border border-[var(--line)] p-4 rounded-xl font-sans text-[14px] leading-relaxed max-h-[54vh] overflow-auto m-0 text-[var(--ink)]">
+              {questionsText || 'No questions selected.'}
+            </pre>
+            <div className="flex flex-wrap gap-2.5 mt-4">
+              <button
+                type="button"
+                onClick={() => onCopy(questionsText)}
+                className="br-btn br-btn-primary"
+              >
+                Copy message
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  onPreviewQuestions(questionsText || 'No questions selected.')
+                }
+                className="br-btn"
+              >
+                Full preview
+              </button>
+            </div>
+          </aside>
         </div>
       )}
     </section>
   );
 }
 
-function ReviewPane({ analysis, flashId }) {
+function ReviewPane({ analysis, flashId, filter, onFilterChange, onNextWorkspace }) {
   const confirmed = analysis.items.filter((i) => i.label === 'c');
   const unclear = analysis.items.filter((i) => i.label === 'u');
   const missing = TOPICS.filter(([k]) => analysis.st[k] === 'm');
 
-  let delay = 0;
+  const showConfirmed = filter === 'all' || filter === 'c';
+  const showUnclear = filter === 'all' || filter === 'u';
+  const showMissing = filter === 'all' || filter === 'm';
 
   return (
     <div>
-      <div className="mb-5 p-3.5 rounded-2xl bg-[var(--bg)] border border-[var(--line)]">
+      <div className="mb-5 p-3.5 rounded-xl bg-[var(--bg)] border border-[var(--line)]">
         <div className="flex items-center justify-between mb-2.5">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#9B8CFF]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--eyebrow)]">
             Decision checklist (11 topics)
           </span>
           <span className="text-xs text-[var(--mut)]">
-            {analysis.decisions.filter((d) => d.status === 'c').length} / 11
-            confirmed
+            {analysis.decisions.filter((d) => d.status === 'c').length} / 11 confirmed
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -495,13 +768,6 @@ function ReviewPane({ analysis, flashId }) {
                   ? 'tag-u'
                   : 'tag-m'
               }`}
-              title={`${d.name}: ${
-                d.status === 'c'
-                  ? 'Confirmed'
-                  : d.status === 'u'
-                  ? 'Unclear'
-                  : 'Missing'
-              }`}
             >
               {d.status === 'c' ? '✓' : d.status === 'u' ? '!' : '?'} {d.name}
             </span>
@@ -509,93 +775,135 @@ function ReviewPane({ analysis, flashId }) {
         </div>
       </div>
 
-      {confirmed.length > 0 && (
-        <>
-          <h2 className="text-[22px] m-0 mb-2.5">
-            Confirmed ({confirmed.length})
-          </h2>
-          {confirmed.map((item) => (
-            <div
-              key={item.id}
-              id={`it-${item.id}`}
-              style={{ '--d': delay++ }}
-              className={`it-card ${flashId === item.id ? 'hl' : ''}`}
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            ['all', 'All'],
+            ['c', `Confirmed (${confirmed.length})`],
+            ['u', `Unclear (${unclear.length})`],
+            ['m', `Missing (${missing.length})`],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onFilterChange(key)}
+              className={`br-btn text-xs py-1 px-3 ${
+                filter === key
+                  ? '!bg-[var(--accent)] !text-[var(--accent-ink)] !border-transparent font-semibold'
+                  : ''
+              }`}
             >
-              <span className="tag tag-c">Confirmed</span>{' '}
-              <span className="text-sm text-[var(--mut)]">
-                {getTopicName(item.topic)}
-              </span>
-              <b className="block mt-1">Stated in the request</b>
-              <span className="text-[var(--mut)] italic">
-                “{item.quote}”
-              </span>
-            </div>
+              {label}
+            </button>
           ))}
-        </>
-      )}
+        </div>
 
-      {unclear.length > 0 && (
-        <>
-          <h2 className="text-[22px] m-0 mt-4 mb-2.5">
-            Unclear ({unclear.length})
-          </h2>
-          {unclear.map((item) => (
-            <div
-              key={item.id}
-              id={`it-${item.id}`}
-              style={{ '--d': delay++ }}
-              className={`it-card ${flashId === item.id ? 'hl' : ''}`}
-            >
-              <span className="tag tag-u">Unclear</span>{' '}
-              <span className="text-sm text-[var(--mut)]">
-                {getTopicName(item.topic)}
-              </span>
-              <b className="block mt-1">
-                Vague wording: what exactly does it mean?
-              </b>
-              <span className="text-[var(--mut)] italic">
-                “{item.quote}”
-              </span>
-            </div>
-          ))}
-        </>
-      )}
+        <button
+          type="button"
+          onClick={onNextWorkspace}
+          className="text-xs font-medium text-[var(--accent)] bg-transparent border-0 cursor-pointer hover:underline"
+        >
+          Continue to Brief →
+        </button>
+      </div>
 
-      <h2 className="text-[22px] m-0 mt-4 mb-2.5">
-        Missing decisions ({missing.length})
-      </h2>
-      {missing.length > 0 ? (
-        missing.map(([k, name]) => (
-          <div key={k} style={{ '--d': delay++ }} className="it-card">
-            <span className="tag tag-m">Missing</span>{' '}
-            <b className="block mt-1">{name}: To be confirmed</b>
-            <span className="text-[var(--mut)] italic">
-              Not mentioned in the request
-            </span>
+      <div className="space-y-4">
+        {showConfirmed && confirmed.length > 0 && (
+          <div className="space-y-2.5">
+            <h3 className="text-[16px] m-0 text-[var(--ok-tx)]">
+              Confirmed ({confirmed.length})
+            </h3>
+            {confirmed.map((item) => (
+              <div
+                key={item.id}
+                id={`it-${item.id}`}
+                className={`it-card ${flashId === item.id ? 'hl' : ''}`}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="tag tag-c">Confirmed</span>
+                  <span className="text-xs text-[var(--mut)]">
+                    {getTopicName(item.topic)}
+                  </span>
+                </div>
+                <b className="block text-sm font-medium">Stated in the request</b>
+                <span className="text-sm text-[var(--mut)] italic">
+                  “{item.quote}”
+                </span>
+              </div>
+            ))}
           </div>
-        ))
-      ) : (
-        <p className="text-sm text-[var(--mut)]">
-          Nothing important is missing. 🎉
-        </p>
-      )}
+        )}
+
+        {showUnclear && unclear.length > 0 && (
+          <div className="space-y-2.5">
+            <h3 className="text-[16px] m-0 text-[var(--un-tx)]">
+              Unclear ({unclear.length})
+            </h3>
+            {unclear.map((item) => (
+              <div
+                key={item.id}
+                id={`it-${item.id}`}
+                className={`it-card ${flashId === item.id ? 'hl' : ''}`}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="tag tag-u">Unclear</span>
+                  <span className="text-xs text-[var(--mut)]">
+                    {getTopicName(item.topic)}
+                  </span>
+                </div>
+                <b className="block text-sm font-medium">
+                  Vague wording: what exactly does it mean?
+                </b>
+                <span className="text-sm text-[var(--mut)] italic">
+                  “{item.quote}”
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {showMissing && (
+          <div className="space-y-2.5">
+            <h3 className="text-[16px] m-0 text-[var(--mi-tx)]">
+              Missing decisions ({missing.length})
+            </h3>
+            {missing.length > 0 ? (
+              missing.map(([k, name]) => (
+                <div key={k} className="it-card">
+                  <span className="tag tag-m">Missing</span>
+                  <b className="block text-sm font-medium mt-1.5">
+                    {name}: To be confirmed
+                  </b>
+                  <span className="text-sm text-[var(--mut)] italic">
+                    Not mentioned in the request
+                  </span>
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-[var(--mut)] m-0">
+                Nothing important is missing.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-function BriefPane({ analysis, onEdit, onCopy, onPreview, onDownload }) {
+function BriefEditorPane({ analysis, onEdit }) {
   const statusLabel = { c: 'Confirmed', u: 'Unclear', m: 'To be confirmed' };
 
   return (
-    <div>
+    <div className="space-y-4">
       {analysis.brief.map((b, i) => {
         const edited = b.v !== b.orig;
-        const rows = Math.min(6, b.v.split('\n').length + 1);
+        const rows = Math.min(5, b.v.split('\n').length + 1);
         return (
-          <div key={b.k} className="mb-3.5">
+          <div key={b.k}>
             <label
               htmlFor={`b-${b.k}`}
-              className="flex justify-between gap-2 font-bold mb-1"
+              className="flex justify-between items-center gap-2 text-sm font-semibold mb-1.5"
             >
               <span>{b.name}</span>
               <span className={`tag tag-${edited ? 'e' : b.s}`}>
@@ -612,148 +920,71 @@ function BriefPane({ analysis, onEdit, onCopy, onPreview, onDownload }) {
           </div>
         );
       })}
-      <div className="flex flex-wrap gap-2.5 mt-3.5">
-        <button
-          type="button"
-          onClick={onCopy}
-          className="br-btn br-btn-primary"
-        >
-          Copy brief
-        </button>
-        <button type="button" onClick={onPreview} className="br-btn">
-          Preview
-        </button>
-        <button type="button" onClick={onDownload} className="br-btn">
-          Download
-        </button>
-      </div>
     </div>
   );
 }
 
-function ChecklistPane({
-  analysis,
-  newItemText,
-  onChangeNewItem,
-  onToggle,
-  onEdit,
-  onDelete,
-  onAdd,
-  onCopy,
-}) {
-  return (
-    <div>
-      <p className="text-sm text-[var(--mut)] m-0 mb-3">
-        Only confirmed items are deliverables. Everything else is marked To be
-        confirmed.
-      </p>
-      {analysis.list.map((item) => (
-        <div key={item.id} className="flex gap-2 items-center mb-2">
-          <input
-            type="checkbox"
-            checked={item.done}
-            onChange={(e) => onToggle(item.id, e.target.checked)}
-            aria-label="Done"
-            className="w-[22px] h-[22px] shrink-0 accent-[var(--v)]"
-          />
-          <input
-            type="text"
-            value={item.text}
-            onChange={(e) => onEdit(item.id, e.target.value)}
-            aria-label="Checklist item"
-            className={`br-input ${
-              item.done ? 'line-through opacity-55' : ''
-            }`}
-          />
-          {item.tbc && <span className="tag tag-m">TBC</span>}
-          <button
-            type="button"
-            onClick={() => onDelete(item.id)}
-            aria-label="Delete item"
-            className="br-btn px-3 py-2"
-          >
-            ✕
-          </button>
-        </div>
-      ))}
-      <div className="flex flex-wrap gap-2.5 mt-3.5">
-        <input
-          type="text"
-          value={newItemText}
-          onChange={(e) => onChangeNewItem(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              onAdd();
-            }
-          }}
-          placeholder="Add an item"
-          className="br-input flex-1 min-w-[180px]"
-        />
-        <button type="button" onClick={onAdd} className="br-btn">
-          Add
-        </button>
-        <button
-          type="button"
-          onClick={onCopy}
-          className="br-btn br-btn-primary"
-        >
-          Copy checklist
-        </button>
-      </div>
-    </div>
-  );
-}
+function ChecklistBoard({ analysis, onToggle, onEdit, onDelete }) {
+  const deliverables = analysis.list.filter((item) => !item.tbc);
+  const tbcItems = analysis.list.filter((item) => item.tbc);
 
-function QuestionsPane({
-  analysis,
-  visibleQuestions,
-  onToggle,
-  onEdit,
-  onShowMore,
-  onCopy,
-  onPreview,
-}) {
-  return (
-    <div>
-      <p className="text-sm text-[var(--mut)] m-0 mb-3">
-        Untick a question to leave it out. Edit any wording before copying.
-      </p>
-      {visibleQuestions.map((q) => (
-        <div key={q.id} className="flex gap-2 items-center mb-2">
-          <input
-            type="checkbox"
-            checked={q.on}
-            onChange={(e) => onToggle(q.id, e.target.checked)}
-            aria-label="Include question"
-            className="w-[22px] h-[22px] shrink-0 accent-[var(--v)]"
-          />
-          <input
-            type="text"
-            value={q.t}
-            onChange={(e) => onEdit(q.id, e.target.value)}
-            aria-label="Question text"
-            className="br-input"
-          />
+  const renderGroup = (title, emptyText, items, badgeClass) => (
+    <section className="br-card p-5">
+      <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-[var(--line)]">
+        <h3 className="text-[18px] m-0">{title}</h3>
+        <span className={`tag ${badgeClass}`}>{items.length}</span>
+      </div>
+      {items.length === 0 ? (
+        <p className="text-sm text-[var(--mut)] m-0">{emptyText}</p>
+      ) : (
+        <div className="space-y-2.5">
+          {items.map((item) => (
+            <div key={item.id} className="flex gap-2 items-center">
+              <input
+                type="checkbox"
+                checked={item.done}
+                onChange={(e) => onToggle(item.id, e.target.checked)}
+                aria-label="Done"
+                className="w-[18px] h-[18px] shrink-0 accent-[var(--accent)]"
+              />
+              <input
+                type="text"
+                value={item.text}
+                onChange={(e) => onEdit(item.id, e.target.value)}
+                aria-label="Checklist item"
+                className={`br-input ${
+                  item.done ? 'line-through opacity-50' : ''
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => onDelete(item.id)}
+                aria-label="Delete item"
+                className="br-btn px-3 py-2 text-xs"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
         </div>
-      ))}
-      {analysis.qs.length > 8 && !analysis.all && (
-        <button type="button" onClick={onShowMore} className="br-btn mt-2">
-          Show {analysis.qs.length - 8} more
-        </button>
       )}
-      <div className="flex flex-wrap gap-2.5 mt-3.5">
-        <button
-          type="button"
-          onClick={onCopy}
-          className="br-btn br-btn-primary"
-        >
-          Copy questions
-        </button>
-        <button type="button" onClick={onPreview} className="br-btn">
-          Preview message
-        </button>
-      </div>
+    </section>
+  );
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+      {renderGroup(
+        'Confirmed Deliverables',
+        'No confirmed deliverables yet. Add one above or clarify open topics.',
+        deliverables,
+        'tag-c'
+      )}
+      {renderGroup(
+        'Open / To Be Confirmed (TBC)',
+        'All 11 topics are confirmed.',
+        tbcItems,
+        'tag-m'
+      )}
     </div>
   );
 }
