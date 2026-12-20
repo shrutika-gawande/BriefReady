@@ -200,6 +200,29 @@ h1, h2, h3, .logo-text {
   outline: 0;
 }
 
+@keyframes flt {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.fc {
+  position: absolute;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  padding: 14px 18px;
+  box-shadow: var(--sh);
+  animation: flt 5.5s ease-in-out infinite;
+}
+
+.fc i {
+  font-style: normal;
+  color: var(--mut);
+  display: block;
+  font-size: 13.5px;
+}
+
 .fc-quiet {
   background: var(--surface);
   border: 1px solid var(--line);

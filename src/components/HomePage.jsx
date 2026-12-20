@@ -20,10 +20,11 @@ const FEATURES = [
 
 export function HomePage({ onNavigate, onTryExample }) {
   return (
-    <section className="page-enter max-w-[1180px] mx-auto px-5 pt-8 pb-16">
-      <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-10 items-center min-h-[58vh] py-4">
+    <section className="page-enter max-w-[1140px] mx-auto px-5 pt-8 pb-16">
+      {/* Hero */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-12 items-center min-h-[54vh] py-4">
         <div>
-          <span className="inline-flex items-center gap-2 border border-[var(--line-strong)] bg-[var(--surface)] text-[var(--eyebrow)] font-medium text-[12px] tracking-[0.04em] uppercase rounded-full px-3.5 py-1.5 mb-5">
+          <span className="inline-flex items-center gap-2 text-[var(--eyebrow)] font-semibold text-[11.5px] tracking-[0.12em] uppercase mb-4">
             Gemini JSON · Schema Validated · 11 Topics Checked
           </span>
           <h1 className="text-[clamp(34px,5vw,56px)] leading-[1.08] m-0 mb-4 tracking-[-1.2px]">
@@ -34,7 +35,7 @@ export function HomePage({ onNavigate, onTryExample }) {
             confirmed, what is fuzzy and what is missing—then guides you through
             review, brief drafting, deliverables and client questions.
           </p>
-          <div className="flex flex-wrap items-center gap-3 mt-6">
+          <div className="flex flex-wrap items-center gap-3 mt-7">
             <a
               href="#tool"
               onClick={(e) => {
@@ -55,57 +56,45 @@ export function HomePage({ onNavigate, onTryExample }) {
           </div>
         </div>
 
-        <div className="space-y-3" aria-hidden="true">
-          <div className="fc-quiet flex items-start justify-between gap-4">
-            <div>
-              <span className="tag tag-c">Confirmed</span>
-              <p className="m-0 mt-2 text-sm text-[var(--ink)] font-medium">
-                “a contact form and our menu”
-              </p>
-              <span className="text-xs text-[var(--mut)]">
-                Explicitly stated in client request
-              </span>
-            </div>
-            <span className="text-xs text-[var(--mut)] font-mono">Features</span>
+        {/* Floating preview cards */}
+        <div className="relative h-[330px]" aria-hidden="true">
+          <div className="fc top-[10px] left-[10px]">
+            <span className="tag tag-u">Unclear</span>
+            <i className="mt-1.5">“modern”</i>
+            <span className="text-sm text-[var(--ink)]">Which style do you mean?</span>
           </div>
 
-          <div className="fc-quiet flex items-start justify-between gap-4">
-            <div>
-              <span className="tag tag-u">Unclear</span>
-              <p className="m-0 mt-2 text-sm text-[var(--ink)] font-medium">
-                “modern” · “ASAP”
-              </p>
-              <span className="text-xs text-[var(--mut)]">
-                Flagged for clarification before scoping
-              </span>
-            </div>
-            <span className="text-xs text-[var(--mut)] font-mono">
-              Design / Time
-            </span>
+          <div
+            className="fc top-[112px] right-0"
+            style={{ animationDelay: '-1.8s' }}
+          >
+            <span className="tag tag-c">Confirmed</span>
+            <i className="mt-1.5">“a contact form”</i>
+            <span className="text-sm text-[var(--ink)]">Stated by the client</span>
           </div>
 
-          <div className="fc-quiet flex items-start justify-between gap-4">
-            <div>
-              <span className="tag tag-m">Missing</span>
-              <p className="m-0 mt-2 text-sm text-[var(--ink)] font-medium">
-                Budget &amp; Definition of done
-              </p>
-              <span className="text-xs text-[var(--mut)]">
-                Marked To be confirmed automatically
-              </span>
-            </div>
-            <span className="text-xs text-[var(--mut)] font-mono">Open</span>
+          <div
+            className="fc top-[220px] left-[44px]"
+            style={{ animationDelay: '-3.4s' }}
+          >
+            <span className="tag tag-m">Missing</span>
+            <i className="mt-1.5">Budget</i>
+            <span className="text-sm text-[var(--ink)]">To be confirmed</span>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
+      {/* Open 3-column editorial feature strip (no boxes) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mt-10 pt-2">
         {FEATURES.map((f) => (
-          <div key={f.num} className="br-card p-5 transition-colors hover:border-[var(--line-strong)]">
-            <span className="text-xs font-mono text-[var(--accent)] tracking-wider block mb-2.5">
+          <div
+            key={f.num}
+            className="border-t border-[var(--line-strong)] pt-5"
+          >
+            <span className="text-xs font-mono text-[var(--accent)] tracking-wider block mb-2">
               {f.num}
             </span>
-            <h3 className="m-0 mb-1.5 text-[18px]">{f.title}</h3>
+            <h3 className="m-0 mb-2 text-[19px]">{f.title}</h3>
             <p className="m-0 text-sm text-[var(--mut)] leading-relaxed">
               {f.desc}
             </p>
@@ -113,25 +102,28 @@ export function HomePage({ onNavigate, onTryExample }) {
         ))}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-5">
-        <div className="sum-card sum-c">
-          <b className="num">
+      {/* Open typographic stat bar (no boxes) */}
+      <div className="mt-12 border-t border-b border-[var(--line)] py-7 grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-0 sm:divide-x divide-[var(--line)]">
+        <div className="sm:pr-8">
+          <b className="font-serif text-[38px] font-bold leading-none text-[var(--ok-tx)] block">
             <CountUp target={11} />
           </b>
           <span className="mt-1.5 block text-sm text-[var(--mut)]">
             project topics checked
           </span>
         </div>
-        <div className="sum-card sum-u">
-          <b className="num">
+
+        <div className="sm:px-8">
+          <b className="font-serif text-[38px] font-bold leading-none text-[var(--un-tx)] block">
             <CountUp target={4} />
           </b>
           <span className="mt-1.5 block text-sm text-[var(--mut)]">
             focused studio workspaces
           </span>
         </div>
-        <div className="sum-card sum-m">
-          <b className="num">
+
+        <div className="sm:pl-8">
+          <b className="font-serif text-[38px] font-bold leading-none text-[var(--mi-tx)] block">
             <CountUp target={100} />%
           </b>
           <span className="mt-1.5 block text-sm text-[var(--mut)]">

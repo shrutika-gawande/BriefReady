@@ -23,24 +23,24 @@ const STEPS = [
 
 export function HowPage({ onNavigate }) {
   return (
-    <section className="page-enter max-w-[1180px] mx-auto px-5 pt-8 pb-16">
+    <section className="page-enter max-w-[1140px] mx-auto px-5 pt-10 pb-20">
       <p className="text-[var(--eyebrow)] font-semibold tracking-[0.14em] text-[12px] uppercase m-0 mb-1.5">
         From message to brief
       </p>
-      <h1 className="text-[36px] leading-tight m-0 mb-6">
+      <h1 className="text-[36px] leading-tight m-0 mb-10">
         How it <span className="gt">works</span>
       </h1>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
         {STEPS.map((step) => (
           <div
             key={step.n}
-            className="br-card p-5 transition-colors hover:border-[var(--line-strong)]"
+            className="border-t border-[var(--line-strong)] pt-5"
           >
-            <div className="w-9 h-9 rounded-full border border-[var(--line-strong)] bg-[var(--surface-2)] text-[var(--accent)] grid place-items-center font-mono text-xs font-semibold mb-3.5">
+            <span className="font-mono text-xs text-[var(--accent)] tracking-wider block mb-2.5">
               {step.n}
-            </div>
-            <h3 className="m-0 mb-1.5 text-[17px]">{step.title}</h3>
+            </span>
+            <h3 className="m-0 mb-2 text-[18px]">{step.title}</h3>
             <p className="m-0 text-sm text-[var(--mut)] leading-relaxed">
               {step.desc}
             </p>
@@ -48,7 +48,7 @@ export function HowPage({ onNavigate }) {
         ))}
       </div>
 
-      <div className="mt-7">
+      <div className="mt-10 pt-6 border-t border-[var(--line)]">
         <a
           href="#tool"
           onClick={(e) => {
