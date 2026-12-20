@@ -4,17 +4,11 @@ import { getTopicName } from '../lib/schema.js';
 import { CountUp } from './CountUp.jsx';
 
 const WORKSPACES = [
-  { id: 'review', label: 'Review', step: '01', desc: 'Highlights & 11-topic audit' },
-  { id: 'brief', label: 'Brief', step: '02', desc: 'Structured draft & export' },
-  { id: 'checklist', label: 'Checklist', step: '03', desc: 'Deliverables & TBC board' },
-  { id: 'questions', label: 'Questions', step: '04', desc: 'Client reply composer' },
+  { id: 'review', label: 'Review', step: '01' },
+  { id: 'brief', label: 'Brief', step: '02' },
+  { id: 'checklist', label: 'Checklist', step: '03' },
+  { id: 'questions', label: 'Questions', step: '04' },
 ];
-
-const STATUS_META = {
-  c: { icon: '✓', title: 'Confirmed', sub: 'Stated by client', cls: 'sum-c' },
-  u: { icon: '!', title: 'Unclear', sub: 'Needs clarity', cls: 'sum-u' },
-  m: { icon: '?', title: 'Missing', sub: 'Still open', cls: 'sum-m' },
-};
 
 function buildHighlightedSegments(combinedText, items) {
   if (!combinedText) return [];
@@ -192,6 +186,10 @@ export function ToolPage({
   };
 
   const totalCount = counts.c + counts.u + counts.m || 1;
+  const pctC = Math.round((counts.c / totalCount) * 100);
+  const pctU = Math.round((counts.u / totalCount) * 100);
+  const pctM = Math.max(0, 100 - pctC - pctU);
+
   const visibleQuestions = analysis
     ? analysis.all
       ? analysis.qs
@@ -210,20 +208,20 @@ export function ToolPage({
 
   const badgeCountForWorkspace = (id) => {
     if (!analysis) return null;
-    if (id === 'review') return `${counts.c + counts.u}`;
-    if (id === 'brief') return '11';
-    if (id === 'checklist') return `${analysis.list.length}`;
-    if (id === 'questions') return `${activeQuestionsCount}`;
+    if (id === 'review') return counts.c + counts.u + counts.m;
+    if (id === 'brief') return 11;
+    if (id === 'checklist') return analysis.list.length;
+    if (id === 'questions') return activeQuestionsCount;
     return null;
   };
 
-  // Input Studio View (shown when no analysis exists OR user clicked "Edit request")
+  // Input Studio View
   if (!analysis || editingInput) {
     return (
-      <section className="page-enter max-w-[840px] mx-auto px-5 pt-8 pb-16">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <section className="page-enter max-w-[780px] mx-auto px-5 pt-10 pb-20">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
           <div>
-            <p className="text-[var(--eyebrow)] font-semibold tracking-[0.14em] text-[12px] uppercase m-0 mb-1">
+            <p className="text-[var(--eyebrow)] font-semibold tracking-[0.14em] text-[11.5px] uppercase m-0 mb-1">
               BriefReady Studio
             </p>
             <h1 className="text-[32px] leading-tight m-0">
@@ -235,15 +233,15 @@ export function ToolPage({
             <button
               type="button"
               onClick={() => setEditingInput(false)}
-              className="br-btn"
+              className="br-link-btn"
             >
               ← Back to {WORKSPACES.find((w) => w.id === workspace)?.label || 'Review'}
             </button>
           )}
         </div>
 
-        <div className="br-card p-6">
-          <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+        <div className="space-y-4">
+          <div className="flex flex-wrap justify-between items-center gap-2">
             <label htmlFor="inp" className="text-sm text-[var(--mut)]">
               Paste one project request (English works best, up to 6000 characters)
             </label>
@@ -268,11 +266,11 @@ export function ToolPage({
             className="br-input leading-relaxed"
           />
 
-          <div className="mt-3.5">
+          <div>
             <button
               type="button"
               onClick={() => setShowReply((s) => !s)}
-              className="text-sm font-medium text-[var(--eyebrow)] bg-transparent border-0 p-0 cursor-pointer hover:text-[var(--accent)] transition-colors"
+              className="br-link-btn px-0 text-[var(--eyebrow)] hover:text-[var(--accent)]"
             >
               {showReply || reply
                 ? '▾ Optional client follow-up reply'
@@ -280,7 +278,7 @@ export function ToolPage({
             </button>
 
             {(showReply || reply) && (
-              <div className="mt-2.5">
+              <div className="mt-2">
                 <textarea
                   id="reply-inp"
                   rows={3}
@@ -300,7 +298,7 @@ export function ToolPage({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 mt-5 pt-4 border-t border-[var(--line)]">
+          <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-[var(--line)]">
             <button
               type="button"
               onClick={handleAnalyzeClick}
@@ -309,11 +307,11 @@ export function ToolPage({
             >
               {loading ? 'Analysing…' : 'Review request →'}
             </button>
-            <button type="button" onClick={onOpenExamples} className="br-btn">
+            <button type="button" onClick={onOpenExamples} className="br-link-btn">
               Examples
             </button>
             {history.length > 0 && (
-              <button type="button" onClick={onOpenHistory} className="br-btn">
+              <button type="button" onClick={onOpenHistory} className="br-link-btn">
                 Recent ({history.length})
               </button>
             )}
@@ -323,7 +321,7 @@ export function ToolPage({
                 onClear();
                 setEditingInput(true);
               }}
-              className="br-btn"
+              className="br-link-btn"
             >
               Clear
             </button>
@@ -339,12 +337,12 @@ export function ToolPage({
             </label>
           </div>
 
-          <div className="mt-2.5 text-xs text-[var(--mut)]">
+          <div className="text-xs text-[var(--mut)]">
             Ctrl+Enter to analyse · Saved automatically in browser storage
           </div>
 
           {error && (
-            <div role="alert" className="text-[var(--mi-tx)] mt-3 text-sm font-medium">
+            <div role="alert" className="text-[var(--mi-tx)] text-sm font-medium">
               {error}
             </div>
           )}
@@ -354,24 +352,33 @@ export function ToolPage({
   }
 
   return (
-    <section className="page-enter max-w-[1180px] mx-auto px-5 pt-6 pb-16">
-      {/* Compact Top Context Strip */}
-      <div className="br-card px-5 py-3.5 mb-5 flex flex-wrap items-center justify-between gap-3">
+    <section className="page-enter max-w-[1140px] mx-auto px-5 pt-6 pb-20">
+      {/* Unboxed Editorial Context Header */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2 mb-1">
-            <span className={`tag ${analysis.mode === 'gemini' ? 'tag-c' : 'tag-e'}`}>
+          <div className="flex items-center gap-2.5 text-xs text-[var(--mut)] mb-1">
+            <span
+              className={`inline-block w-2 h-2 rounded-full ${
+                analysis.mode === 'gemini'
+                  ? 'bg-[var(--ok-tx)]'
+                  : 'bg-[var(--accent)]'
+              }`}
+            />
+            <span className="font-medium text-[var(--ink)]">
               {analysis.mode === 'gemini' ? 'Gemini AI' : 'Local Fallback'}
             </span>
-            <span className="text-xs text-[var(--mut)]">
-              ✓ {counts.c} Confirmed · ! {counts.u} Unclear · ? {counts.m} Missing
-            </span>
+            {analysis.fallbackReason && (
+              <span className="hidden sm:inline text-[var(--mut)] truncate max-w-[440px]">
+                — {analysis.fallbackReason}
+              </span>
+            )}
           </div>
-          <p className="m-0 text-sm text-[var(--ink)] truncate max-w-[620px]">
+          <p className="m-0 text-[15px] text-[var(--mut)] truncate max-w-[680px]">
             “{analysis.text}”
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-2">
           <button
             type="button"
             onClick={() => setEditingInput(true)}
@@ -382,7 +389,7 @@ export function ToolPage({
           <button
             type="button"
             onClick={onOpenExamples}
-            className="br-btn text-xs py-1.5 px-3.5"
+            className="br-link-btn"
           >
             Examples
           </button>
@@ -390,7 +397,7 @@ export function ToolPage({
             <button
               type="button"
               onClick={onOpenHistory}
-              className="br-btn text-xs py-1.5 px-3.5"
+              className="br-link-btn"
             >
               Recent ({history.length})
             </button>
@@ -401,18 +408,18 @@ export function ToolPage({
               onClear();
               setEditingInput(true);
             }}
-            className="br-btn text-xs py-1.5 px-3.5"
+            className="br-link-btn"
           >
             New
           </button>
         </div>
       </div>
 
-      {/* Dedicated 4-Workspace Navigation Bar */}
+      {/* Clean Underline Workspace Bar */}
       <div
         role="tablist"
         aria-label="Brief workspaces"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-6"
+        className="flex items-center gap-6 sm:gap-8 border-b border-[var(--line)] mb-8 overflow-x-auto"
       >
         {WORKSPACES.map((ws) => {
           const active = workspace === ws.id;
@@ -424,84 +431,142 @@ export function ToolPage({
               role="tab"
               aria-selected={active}
               onClick={() => onSelectWorkspace(ws.id)}
-              className={`text-left rounded-2xl p-3.5 border transition-colors cursor-pointer ${
+              className={`relative pb-3.5 pt-1 bg-transparent border-0 border-b-2 transition-colors cursor-pointer flex items-center gap-2 whitespace-nowrap text-sm ${
                 active
-                  ? 'bg-[var(--surface-2)] border-[var(--accent)] shadow-[var(--sh)]'
-                  : 'bg-[var(--surface)] border-[var(--line)] hover:border-[var(--line-strong)]'
+                  ? 'border-[var(--accent)] text-[var(--ink)] font-semibold'
+                  : 'border-transparent text-[var(--mut)] hover:text-[var(--ink)] font-medium'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 mb-1">
+              <span className="font-mono text-[11px] opacity-65">{ws.step}</span>
+              <span>{ws.label}</span>
+              {badge !== null && (
                 <span
-                  className={`font-mono text-[11px] ${
-                    active ? 'text-[var(--accent)]' : 'text-[var(--mut)]'
+                  className={`text-[11px] font-mono ${
+                    active ? 'text-[var(--accent)]' : 'text-[var(--mut)] opacity-70'
                   }`}
                 >
-                  {ws.step}
+                  {badge}
                 </span>
-                {badge !== null && (
-                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[var(--bg)] border border-[var(--line)] text-[var(--mut)]">
-                    {badge}
-                  </span>
-                )}
-              </div>
-              <div
-                className={`font-semibold text-[15px] ${
-                  active ? 'text-[var(--ink)]' : 'text-[var(--mut)]'
-                }`}
-              >
-                {ws.label}
-              </div>
-              <div className="text-xs text-[var(--mut)] mt-0.5">{ws.desc}</div>
+              )}
             </button>
           );
         })}
       </div>
 
-      {/* {analysis.fallbackReason && (
-        <div className="mb-5 px-4 py-2.5 rounded-xl bg-[var(--surface)] border border-[var(--line)] text-xs text-[var(--mut)] flex items-center justify-between gap-2">
-          <span>Mode note: {analysis.fallbackReason}</span>
-        </div>
-      )} */}
-
       {/* WORKSPACE 1: REVIEW */}
       {workspace === 'review' && (
-        <div className="page-enter space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            {(['c', 'u', 'm']).map((k) => {
-              const meta = STATUS_META[k];
-              const val = counts[k];
-              const pct = Math.round((val / totalCount) * 100);
-              return (
-                <div key={k} className={`sum-card ${meta.cls}`}>
-                  <div className="flex items-baseline justify-between">
-                    <b className="num">
-                      <CountUp target={val} />
-                    </b>
-                    <span className="text-xs font-mono text-[var(--mut)]">
-                      {pct}%
-                    </span>
-                  </div>
-                  <div className="font-semibold text-sm mt-1">{meta.title}</div>
-                  <div className="text-xs text-[var(--mut)]">{meta.sub}</div>
-                  <span className="sum-bar block h-1 rounded-full bg-[var(--line)] mt-3 overflow-hidden">
-                    <i style={{ width: `${pct}%` }} />
+        <div className="page-enter space-y-8">
+          {/* Open Typographic Metric Strip (zero card boxes) */}
+          <div>
+            <div className="grid grid-cols-3 divide-x divide-[var(--line)]">
+              <button
+                type="button"
+                onClick={() => setReviewFilter(reviewFilter === 'c' ? 'all' : 'c')}
+                className="text-left pr-4 py-1 bg-transparent border-0 cursor-pointer group"
+              >
+                <div className="flex items-baseline gap-2.5">
+                  <span className="font-serif text-[32px] font-bold leading-none text-[var(--ok-tx)]">
+                    <CountUp target={counts.c} />
+                  </span>
+                  <span className="text-xs font-mono text-[var(--mut)]">
+                    {pctC}%
                   </span>
                 </div>
-              );
-            })}
+                <div className="text-sm font-medium text-[var(--ink)] mt-1 group-hover:text-[var(--ok-tx)] transition-colors">
+                  Confirmed
+                </div>
+                <div className="text-xs text-[var(--mut)] hidden sm:block">
+                  Stated by client
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setReviewFilter(reviewFilter === 'u' ? 'all' : 'u')}
+                className="text-left px-5 py-1 bg-transparent border-0 cursor-pointer group"
+              >
+                <div className="flex items-baseline gap-2.5">
+                  <span className="font-serif text-[32px] font-bold leading-none text-[var(--un-tx)]">
+                    <CountUp target={counts.u} />
+                  </span>
+                  <span className="text-xs font-mono text-[var(--mut)]">
+                    {pctU}%
+                  </span>
+                </div>
+                <div className="text-sm font-medium text-[var(--ink)] mt-1 group-hover:text-[var(--un-tx)] transition-colors">
+                  Unclear
+                </div>
+                <div className="text-xs text-[var(--mut)] hidden sm:block">
+                  Needs clarity
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setReviewFilter(reviewFilter === 'm' ? 'all' : 'm')}
+                className="text-left pl-5 py-1 bg-transparent border-0 cursor-pointer group"
+              >
+                <div className="flex items-baseline gap-2.5">
+                  <span className="font-serif text-[32px] font-bold leading-none text-[var(--mi-tx)]">
+                    <CountUp target={counts.m} />
+                  </span>
+                  <span className="text-xs font-mono text-[var(--mut)]">
+                    {pctM}%
+                  </span>
+                </div>
+                <div className="text-sm font-medium text-[var(--ink)] mt-1 group-hover:text-[var(--mi-tx)] transition-colors">
+                  Missing
+                </div>
+                <div className="text-xs text-[var(--mut)] hidden sm:block">
+                  Still open
+                </div>
+              </button>
+            </div>
+
+            {/* Thin unified proportion bar */}
+            <div className="h-[3px] w-full rounded-full bg-[var(--line)] mt-3.5 overflow-hidden flex">
+              {pctC > 0 && (
+                <div
+                  style={{ width: `${pctC}%` }}
+                  className="bg-[var(--ok-tx)] opacity-80 transition-all duration-500"
+                />
+              )}
+              {pctU > 0 && (
+                <div
+                  style={{ width: `${pctU}%` }}
+                  className="bg-[var(--un-tx)] opacity-80 transition-all duration-500"
+                />
+              )}
+              {pctM > 0 && (
+                <div
+                  style={{ width: `${pctM}%` }}
+                  className="bg-[var(--mi-tx)] opacity-75 transition-all duration-500"
+                />
+              )}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-5 items-start">
-            <section className="br-card p-5 lg:sticky lg:top-[76px]">
-              <div className="flex items-center justify-between gap-2 mb-2">
-                <h2 className="text-[20px] m-0">Original wording</h2>
-                <span className="text-xs text-[var(--mut)]">Click highlight</span>
+          <div className="grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-10 items-start">
+            {/* Left: Simple Box for Original Wording */}
+            <section className="br-card p-5 lg:sticky lg:top-[78px]">
+              <div className="flex items-baseline justify-between gap-2 mb-2">
+                <h2 className="text-[19px] m-0">Original wording</h2>
+                <span className="text-xs text-[var(--mut)]">
+                  Click highlight
+                </span>
               </div>
-              <p className="text-xs text-[var(--mut)] m-0 mb-3.5 flex items-center gap-2">
-                <mark className="hl-mark hl-c">Confirmed</mark>
-                <mark className="hl-mark hl-u">Unclear</mark>
-              </p>
-              <div className="whitespace-pre-wrap break-words max-h-[48vh] lg:max-h-[calc(100vh-250px)] min-h-[140px] overflow-auto leading-[1.85] text-[15px] p-3.5 rounded-xl bg-[var(--bg)] border border-[var(--line)]">
+              <div className="flex items-center gap-3 text-xs text-[var(--mut)] mb-3.5 pb-2.5 border-b border-[var(--line)]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[var(--ok-tx)]" />
+                  Confirmed
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[var(--un-tx)]" />
+                  Unclear
+                </span>
+              </div>
+
+              <div className="whitespace-pre-wrap break-words max-h-[46vh] lg:max-h-[calc(100vh-270px)] overflow-auto leading-[1.85] text-[15px] text-[var(--ink)]">
                 {segments.map((seg) =>
                   seg.covering.length > 0 ? (
                     <mark
@@ -524,7 +589,8 @@ export function ToolPage({
               </div>
             </section>
 
-            <section className="br-card p-5">
+            {/* Right: Open Decision Ledger & Findings */}
+            <section>
               <ReviewPane
                 analysis={analysis}
                 flashId={flashId}
@@ -539,9 +605,9 @@ export function ToolPage({
 
       {/* WORKSPACE 2: BRIEF */}
       {workspace === 'brief' && (
-        <div className="page-enter grid grid-cols-1 lg:grid-cols-[7fr_5fr] gap-5 items-start">
-          <section className="br-card p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-[var(--line)]">
+        <div className="page-enter grid grid-cols-1 lg:grid-cols-[7fr_5fr] gap-10 items-start">
+          <section>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-3 border-b border-[var(--line)]">
               <div>
                 <h2 className="text-[22px] m-0">Structured Brief Editor</h2>
                 <p className="text-sm text-[var(--mut)] m-0 mt-0.5">
@@ -551,14 +617,14 @@ export function ToolPage({
               <button
                 type="button"
                 onClick={() => setShowOriginalInBrief((v) => !v)}
-                className="br-btn text-xs py-1.5 px-3"
+                className="br-link-btn text-[var(--accent)]"
               >
                 {showOriginalInBrief ? 'Hide original text' : 'Peek original text'}
               </button>
             </div>
 
             {showOriginalInBrief && (
-              <div className="mb-5 p-3.5 rounded-xl bg-[var(--bg)] border border-[var(--line)] text-sm text-[var(--mut)] whitespace-pre-wrap leading-relaxed">
+              <div className="mb-6 border-l-2 border-[var(--line-strong)] pl-4 py-1 text-sm text-[var(--mut)] whitespace-pre-wrap leading-relaxed">
                 {analysis.combinedText}
               </div>
             )}
@@ -569,12 +635,12 @@ export function ToolPage({
             />
           </section>
 
-          <aside className="br-card p-5 lg:sticky lg:top-[76px]">
+          <aside className="br-card p-5 lg:sticky lg:top-[78px]">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h3 className="text-[17px] m-0">Live Brief Output</h3>
               <span className="text-xs font-mono text-[var(--mut)]">Markdown</span>
             </div>
-            <pre className="whitespace-pre-wrap bg-[var(--bg)] border border-[var(--line)] p-3.5 rounded-xl font-mono text-[12.5px] leading-relaxed max-h-[54vh] overflow-auto m-0 text-[var(--ink)]">
+            <pre className="whitespace-pre-wrap bg-[var(--bg)] p-4 rounded-xl font-mono text-[12.5px] leading-relaxed max-h-[54vh] overflow-auto m-0 text-[var(--ink)]">
               {briefText}
             </pre>
             <div className="flex flex-wrap gap-2 mt-4">
@@ -606,8 +672,8 @@ export function ToolPage({
 
       {/* WORKSPACE 3: CHECKLIST */}
       {workspace === 'checklist' && (
-        <div className="page-enter space-y-5">
-          <div className="br-card p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="page-enter space-y-8">
+          <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-[var(--line)]">
             <div>
               <h2 className="text-[22px] m-0">Deliverables &amp; TBC Board</h2>
               <p className="text-sm text-[var(--mut)] m-0 mt-0.5">
@@ -661,31 +727,31 @@ export function ToolPage({
 
       {/* WORKSPACE 4: QUESTIONS */}
       {workspace === 'questions' && (
-        <div className="page-enter grid grid-cols-1 lg:grid-cols-[6fr_6fr] gap-5 items-start">
-          <section className="br-card p-6">
+        <div className="page-enter grid grid-cols-1 lg:grid-cols-[6fr_6fr] gap-10 items-start">
+          <section>
             <div className="mb-4 pb-3 border-b border-[var(--line)]">
               <h2 className="text-[22px] m-0">Clarifying Questions</h2>
               <p className="text-sm text-[var(--mut)] m-0 mt-0.5">
-                Untick questions to omit them, or edit any wording before sending.
+                Untick questions to omit them, or edit wording inline before sending.
               </p>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[var(--line)]">
               {visibleQuestions.map((q) => (
-                <div key={q.id} className="flex gap-2.5 items-center">
+                <div key={q.id} className="flex gap-3 items-center py-2.5">
                   <input
                     type="checkbox"
                     checked={q.on}
                     onChange={(e) => handleQuestionToggle(q.id, e.target.checked)}
                     aria-label="Include question"
-                    className="w-[18px] h-[18px] shrink-0 accent-[var(--accent)]"
+                    className="w-[17px] h-[17px] shrink-0 accent-[var(--accent)]"
                   />
                   <input
                     type="text"
                     value={q.t}
                     onChange={(e) => handleQuestionEdit(q.id, e.target.value)}
                     aria-label="Question text"
-                    className="br-input"
+                    className={`br-inline-input ${!q.on ? 'opacity-45' : ''}`}
                   />
                 </div>
               ))}
@@ -702,14 +768,14 @@ export function ToolPage({
             )}
           </section>
 
-          <aside className="br-card p-6 lg:sticky lg:top-[76px]">
+          <aside className="br-card p-5 lg:sticky lg:top-[78px]">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h3 className="text-[18px] m-0">Client Message Preview</h3>
               <span className="text-xs font-mono text-[var(--mut)]">
                 {activeQuestionsCount} selected
               </span>
             </div>
-            <pre className="whitespace-pre-wrap bg-[var(--bg)] border border-[var(--line)] p-4 rounded-xl font-sans text-[14px] leading-relaxed max-h-[54vh] overflow-auto m-0 text-[var(--ink)]">
+            <pre className="whitespace-pre-wrap bg-[var(--bg)] p-4 rounded-xl font-sans text-[14px] leading-relaxed max-h-[54vh] overflow-auto m-0 text-[var(--ink)]">
               {questionsText || 'No questions selected.'}
             </pre>
             <div className="flex flex-wrap gap-2.5 mt-4">
@@ -747,36 +813,47 @@ function ReviewPane({ analysis, flashId, filter, onFilterChange, onNextWorkspace
   const showMissing = filter === 'all' || filter === 'm';
 
   return (
-    <div>
-      <div className="mb-5 p-3.5 rounded-xl bg-[var(--bg)] border border-[var(--line)]">
-        <div className="flex items-center justify-between mb-2.5">
+    <div className="space-y-4">
+      {/* Compact 11-topic ledger */}
+      <div className="pb-3.5 border-b border-[var(--line)]">
+        <div className="flex items-center justify-between mb-2">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--eyebrow)]">
             Decision checklist (11 topics)
           </span>
-          <span className="text-xs text-[var(--mut)]">
+          <span className="text-xs font-mono text-[var(--mut)]">
             {analysis.decisions.filter((d) => d.status === 'c').length} / 11 confirmed
           </span>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-[12.5px]">
           {analysis.decisions.map((d) => (
-            <span
-              key={d.topic}
-              className={`tag ${
-                d.status === 'c'
-                  ? 'tag-c'
-                  : d.status === 'u'
-                  ? 'tag-u'
-                  : 'tag-m'
-              }`}
-            >
-              {d.status === 'c' ? '✓' : d.status === 'u' ? '!' : '?'} {d.name}
-            </span>
+            <div key={d.topic} className="flex items-center gap-1.5 min-w-0">
+              <span
+                className={`shrink-0 font-mono text-[11px] ${
+                  d.status === 'c'
+                    ? 'text-[var(--ok-tx)]'
+                    : d.status === 'u'
+                    ? 'text-[var(--un-tx)]'
+                    : 'text-[var(--mi-tx)]'
+                }`}
+              >
+                {d.status === 'c' ? '✓' : d.status === 'u' ? '!' : '?'}
+              </span>
+              <span
+                className={`truncate ${
+                  d.status === 'c' ? 'text-[var(--ink)]' : 'text-[var(--mut)]'
+                }`}
+                title={d.name}
+              >
+                {d.name}
+              </span>
+            </div>
           ))}
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <div className="flex flex-wrap gap-1.5">
+      {/* Filter Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
           {[
             ['all', 'All'],
             ['c', `Confirmed (${confirmed.length})`],
@@ -787,10 +864,10 @@ function ReviewPane({ analysis, flashId, filter, onFilterChange, onNextWorkspace
               key={key}
               type="button"
               onClick={() => onFilterChange(key)}
-              className={`br-btn text-xs py-1 px-3 ${
+              className={`pb-1 bg-transparent border-0 border-b-2 cursor-pointer transition-colors ${
                 filter === key
-                  ? '!bg-[var(--accent)] !text-[var(--accent-ink)] !border-transparent font-semibold'
-                  : ''
+                  ? 'border-[var(--accent)] text-[var(--ink)] font-semibold'
+                  : 'border-transparent text-[var(--mut)] hover:text-[var(--ink)]'
               }`}
             >
               {label}
@@ -801,84 +878,94 @@ function ReviewPane({ analysis, flashId, filter, onFilterChange, onNextWorkspace
         <button
           type="button"
           onClick={onNextWorkspace}
-          className="text-xs font-medium text-[var(--accent)] bg-transparent border-0 cursor-pointer hover:underline"
+          className="br-link-btn text-[var(--accent)] px-0 text-xs sm:text-sm"
         >
           Continue to Brief →
         </button>
       </div>
 
+      {/* Compact Findings List */}
       <div className="space-y-4">
         {showConfirmed && confirmed.length > 0 && (
-          <div className="space-y-2.5">
-            <h3 className="text-[16px] m-0 text-[var(--ok-tx)]">
-              Confirmed ({confirmed.length})
+          <div>
+            <h3 className="text-[12px] font-sans font-semibold uppercase tracking-wider m-0 mb-1.5 text-[var(--ok-tx)]">
+              Confirmed ({confirmed.length}) · Stated in the request
             </h3>
-            {confirmed.map((item) => (
-              <div
-                key={item.id}
-                id={`it-${item.id}`}
-                className={`it-card ${flashId === item.id ? 'hl' : ''}`}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="tag tag-c">Confirmed</span>
-                  <span className="text-xs text-[var(--mut)]">
+            <div className="divide-y divide-[var(--line)]">
+              {confirmed.map((item) => (
+                <div
+                  key={item.id}
+                  id={`it-${item.id}`}
+                  className={`it-row flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 ${
+                    flashId === item.id ? 'hl' : ''
+                  }`}
+                >
+                  <span className="text-[14.5px] text-[var(--ink)] italic">
+                    “{item.quote}”
+                  </span>
+                  <span className="text-xs text-[var(--ok-tx)] shrink-0">
                     {getTopicName(item.topic)}
                   </span>
                 </div>
-                <b className="block text-sm font-medium">Stated in the request</b>
-                <span className="text-sm text-[var(--mut)] italic">
-                  “{item.quote}”
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
 
         {showUnclear && unclear.length > 0 && (
-          <div className="space-y-2.5">
-            <h3 className="text-[16px] m-0 text-[var(--un-tx)]">
-              Unclear ({unclear.length})
+          <div>
+            <h3 className="text-[12px] font-sans font-semibold uppercase tracking-wider m-0 mb-1.5 text-[var(--un-tx)]">
+              Unclear ({unclear.length}) · Vague wording to clarify
             </h3>
-            {unclear.map((item) => (
-              <div
-                key={item.id}
-                id={`it-${item.id}`}
-                className={`it-card ${flashId === item.id ? 'hl' : ''}`}
-              >
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="tag tag-u">Unclear</span>
-                  <span className="text-xs text-[var(--mut)]">
+            <div className="divide-y divide-[var(--line)]">
+              {unclear.map((item) => (
+                <div
+                  key={item.id}
+                  id={`it-${item.id}`}
+                  className={`it-row flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 ${
+                    flashId === item.id ? 'hl' : ''
+                  }`}
+                >
+                  <span className="text-[14.5px] text-[var(--ink)] italic">
+                    “{item.quote}”
+                  </span>
+                  <span className="text-xs text-[var(--un-tx)] shrink-0">
                     {getTopicName(item.topic)}
                   </span>
                 </div>
-                <b className="block text-sm font-medium">
-                  Vague wording: what exactly does it mean?
-                </b>
-                <span className="text-sm text-[var(--mut)] italic">
-                  “{item.quote}”
-                </span>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
 
         {showMissing && (
-          <div className="space-y-2.5">
-            <h3 className="text-[16px] m-0 text-[var(--mi-tx)]">
-              Missing decisions ({missing.length})
-            </h3>
+          <div>
+            <div className="flex items-baseline justify-between gap-2 mb-2">
+              <h3 className="text-[12px] font-sans font-semibold uppercase tracking-wider m-0 text-[var(--mi-tx)]">
+                Missing decisions ({missing.length})
+              </h3>
+              {missing.length > 0 && (
+                <span className="text-[11.5px] text-[var(--mut)]">
+                  Not mentioned · To be confirmed
+                </span>
+              )}
+            </div>
             {missing.length > 0 ? (
-              missing.map(([k, name]) => (
-                <div key={k} className="it-card">
-                  <span className="tag tag-m">Missing</span>
-                  <b className="block text-sm font-medium mt-1.5">
-                    {name}: To be confirmed
-                  </b>
-                  <span className="text-sm text-[var(--mut)] italic">
-                    Not mentioned in the request
-                  </span>
-                </div>
-              ))
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 divide-y sm:divide-y-0 divide-[var(--line)]">
+                {missing.map(([k, name]) => (
+                  <div
+                    key={k}
+                    className="py-1.5 border-b border-[var(--line)] flex items-center justify-between gap-2"
+                  >
+                    <span className="text-[13.5px] text-[var(--ink)] truncate">
+                      {name}
+                    </span>
+                    <span className="text-[11.5px] text-[var(--mi-tx)] shrink-0">
+                      TBC
+                    </span>
+                  </div>
+                ))}
+              </div>
             ) : (
               <p className="text-sm text-[var(--mut)] m-0">
                 Nothing important is missing.
@@ -895,15 +982,19 @@ function BriefEditorPane({ analysis, onEdit }) {
   const statusLabel = { c: 'Confirmed', u: 'Unclear', m: 'To be confirmed' };
 
   return (
-    <div className="space-y-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3.5">
       {analysis.brief.map((b, i) => {
         const edited = b.v !== b.orig;
-        const rows = Math.min(5, b.v.split('\n').length + 1);
+        const lineCount = b.v.split('\n').length;
+        const rows = Math.min(4, Math.max(1, lineCount));
         return (
-          <div key={b.k}>
+          <div
+            key={b.k}
+            className={lineCount > 2 || b.v.length > 90 ? 'sm:col-span-2' : ''}
+          >
             <label
               htmlFor={`b-${b.k}`}
-              className="flex justify-between items-center gap-2 text-sm font-semibold mb-1.5"
+              className="flex justify-between items-center gap-2 text-xs font-semibold mb-1"
             >
               <span>{b.name}</span>
               <span className={`tag tag-${edited ? 'e' : b.s}`}>
@@ -915,7 +1006,7 @@ function BriefEditorPane({ analysis, onEdit }) {
               rows={rows}
               value={b.v}
               onChange={(e) => onEdit(i, e.target.value)}
-              className="br-input"
+              className="br-input py-2 px-3 text-[13.5px]"
             />
           </div>
         );
@@ -928,31 +1019,33 @@ function ChecklistBoard({ analysis, onToggle, onEdit, onDelete }) {
   const deliverables = analysis.list.filter((item) => !item.tbc);
   const tbcItems = analysis.list.filter((item) => item.tbc);
 
-  const renderGroup = (title, emptyText, items, badgeClass) => (
-    <section className="br-card p-5">
-      <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-[var(--line)]">
-        <h3 className="text-[18px] m-0">{title}</h3>
-        <span className={`tag ${badgeClass}`}>{items.length}</span>
+  const renderGroup = (title, emptyText, items, accentClass) => (
+    <section>
+      <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[var(--line)]">
+        <h3 className={`text-[18px] m-0 ${accentClass}`}>{title}</h3>
+        <span className="text-xs font-mono text-[var(--mut)]">
+          {items.length}
+        </span>
       </div>
       {items.length === 0 ? (
-        <p className="text-sm text-[var(--mut)] m-0">{emptyText}</p>
+        <p className="text-sm text-[var(--mut)] m-0 py-2">{emptyText}</p>
       ) : (
-        <div className="space-y-2.5">
+        <div className="divide-y divide-[var(--line)]">
           {items.map((item) => (
-            <div key={item.id} className="flex gap-2 items-center">
+            <div key={item.id} className="flex gap-3 items-center py-2.5">
               <input
                 type="checkbox"
                 checked={item.done}
                 onChange={(e) => onToggle(item.id, e.target.checked)}
                 aria-label="Done"
-                className="w-[18px] h-[18px] shrink-0 accent-[var(--accent)]"
+                className="w-[17px] h-[17px] shrink-0 accent-[var(--accent)]"
               />
               <input
                 type="text"
                 value={item.text}
                 onChange={(e) => onEdit(item.id, e.target.value)}
                 aria-label="Checklist item"
-                className={`br-input ${
+                className={`br-inline-input ${
                   item.done ? 'line-through opacity-50' : ''
                 }`}
               />
@@ -960,7 +1053,7 @@ function ChecklistBoard({ analysis, onToggle, onEdit, onDelete }) {
                 type="button"
                 onClick={() => onDelete(item.id)}
                 aria-label="Delete item"
-                className="br-btn px-3 py-2 text-xs"
+                className="br-link-btn text-xs px-2 py-1 hover:text-[var(--mi-tx)]"
               >
                 ✕
               </button>
@@ -972,18 +1065,18 @@ function ChecklistBoard({ analysis, onToggle, onEdit, onDelete }) {
   );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
       {renderGroup(
         'Confirmed Deliverables',
         'No confirmed deliverables yet. Add one above or clarify open topics.',
         deliverables,
-        'tag-c'
+        'text-[var(--ok-tx)]'
       )}
       {renderGroup(
         'Open / To Be Confirmed (TBC)',
         'All 11 topics are confirmed.',
         tbcItems,
-        'tag-m'
+        'text-[var(--mi-tx)]'
       )}
     </div>
   );
