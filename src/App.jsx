@@ -18,6 +18,17 @@ import { ToolPage } from './components/ToolPage.jsx';
 
 const WORKSPACE_IDS = ['review', 'brief', 'checklist', 'questions'];
 const TAB_TO_WORKSPACE = ['review', 'brief', 'checklist', 'questions'];
+const THEME_KEY = 'briefready:theme:v1';
+
+function loadInitialTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // Ignore
+  }
+  return 'dark';
+}
 
 function parseHashRoute() {
   const raw = (window.location.hash || '#home').slice(1);
@@ -44,11 +55,21 @@ export default function App() {
   const [localOnly, setLocalOnly] = useState(initialDraft?.localOnly || false);
   const [analysis, setAnalysis] = useState(initialDraft?.analysis || null);
   const [history, setHistory] = useState(() => loadHistory());
+  const [theme, setTheme] = useState(loadInitialTheme);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [toast, setToast] = useState('');
   const [modal, setModal] = useState({ open: false, type: null, payload: null });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // Ignore
+    }
+  }, [theme]);
 
   useEffect(() => {
     const onHash = () => {
@@ -196,6 +217,10 @@ export default function App() {
     <>
       <Navbar
         page={route.page}
+        theme={theme}
+        onToggleTheme={() =>
+          setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+        }
         onNavigate={(pg) => navigate(pg)}
         onOpenPrivacy={() => setModal({ open: true, type: 'privacy' })}
       />

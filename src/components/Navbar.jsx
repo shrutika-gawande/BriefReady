@@ -6,9 +6,11 @@ const NAV_LINKS = [
   { id: 'how', label: 'How it works' },
 ];
 
-export function Navbar({ page, onNavigate, onOpenPrivacy }) {
+export function Navbar({ page, theme, onToggleTheme, onNavigate, onOpenPrivacy }) {
+  const isLight = theme === 'light';
+
   return (
-    <nav className="sticky top-0 z-20 flex items-center gap-1.5 px-5 py-3 backdrop-blur-md bg-[rgba(13,16,21,0.82)] border-b border-[var(--line)]">
+    <nav className="sticky top-0 z-20 flex items-center gap-1.5 px-5 py-3 backdrop-blur-md bg-[var(--nav-bg)] border-b border-[var(--line)]">
       <div className="w-full max-w-[1180px] mx-auto flex items-center gap-1.5">
         <a
           href="#home"
@@ -41,11 +43,55 @@ export function Navbar({ page, onNavigate, onOpenPrivacy }) {
             </a>
           );
         })}
+
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={isLight ? 'Switch to dark theme' : 'Switch to light theme'}
+          title={isLight ? 'Switch to dark theme' : 'Switch to light theme'}
+          className="br-btn text-xs sm:text-sm py-1.5 px-3 ml-1"
+        >
+          {isLight ? (
+            <>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-3.5 h-3.5"
+                aria-hidden="true"
+              >
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+              <span className="hidden sm:inline">Dark</span>
+            </>
+          ) : (
+            <>
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="w-3.5 h-3.5"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <span className="hidden sm:inline">Light</span>
+            </>
+          )}
+        </button>
+
         <button
           type="button"
           onClick={onOpenPrivacy}
           aria-label="Privacy"
-          className="br-btn text-xs sm:text-sm py-1.5 px-3.5 ml-1"
+          className="br-btn text-xs sm:text-sm py-1.5 px-3.5"
         >
           Privacy
         </button>
