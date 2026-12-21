@@ -7,7 +7,8 @@ import {
 } from '../src/lib/schema.js';
 import { analyzeLocally } from '../src/lib/localAnalyzer.js';
 
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+const FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-lite-latest'];
 const MAX_ATTEMPTS = 3;
 
 const SYSTEM_PROMPT = `You are BriefReady, a precise project-brief analyst.
@@ -64,7 +65,7 @@ async function callGeminiOnce({ apiKey, model, combinedText }) {
   )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 14000);
+  const timeout = setTimeout(() => controller.abort(), 18000);
 
   try {
     const response = await fetch(endpoint, {
@@ -95,6 +96,7 @@ async function callGeminiOnce({ apiKey, model, combinedText }) {
       const errText = await response.text().catch(() => '');
       const retryable = response.status === 429 || response.status >= 500;
       const err = new Error(`Gemini API HTTP ${response.status}: ${errText.slice(0, 200)}`);
+      err.status = response.status;
       err.retryable = retryable;
       throw err;
     }
@@ -151,26 +153,41 @@ export async function analyzeRequest(body, env = process.env) {
   }
 
   const combinedText = buildCombinedText(text, reply);
+  const candidateModels = [model, ...FALLBACK_MODELS.filter((m) => m !== model)];
   let lastError = null;
 
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    try {
-      const aiOutput = await callGeminiOnce({ apiKey, model, combinedText });
-      const normalized = buildNormalizedAnalysis({
-        text,
-        reply,
-        rawItems: aiOutput.items,
-        aiQuestions: aiOutput.clarifyingQuestions,
-        mode: 'gemini',
-      });
-      return normalized;
-    } catch (err) {
-      lastError = err;
-      if (attempt < MAX_ATTEMPTS && (err.retryable !== false || err.name === 'AbortError')) {
-        await sleep(350 * Math.pow(2, attempt - 1));
-        continue;
+  for (const activeModel of candidateModels) {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      try {
+        const aiOutput = await callGeminiOnce({
+          apiKey,
+          model: activeModel,
+          combinedText,
+        });
+        const normalized = buildNormalizedAnalysis({
+          text,
+          reply,
+          rawItems: aiOutput.items,
+          aiQuestions: aiOutput.clarifyingQuestions,
+          mode: 'gemini',
+        });
+        return normalized;
+      } catch (err) {
+        lastError = err;
+        if (err.status === 404) {
+          // Model deprecated/unavailable on this key -> try next fallback model immediately
+          break;
+        }
+        if (attempt < MAX_ATTEMPTS && (err.retryable !== false || err.name === 'AbortError')) {
+          await sleep(350 * Math.pow(2, attempt - 1));
+          continue;
+        }
+        return analyzeLocally(
+          text,
+          reply,
+          `Gemini unavailable (${lastError?.message || 'unknown error'}); fell back to local analyzer.`
+        );
       }
-      break;
     }
   }
 

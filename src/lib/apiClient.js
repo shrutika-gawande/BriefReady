@@ -31,7 +31,7 @@ export async function analyzeProjectRequest({ text, reply = '', localOnly = fals
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 16000);
+    const timeout = setTimeout(() => controller.abort(), 22000);
 
     try {
       const response = await fetch('/api/analyze', {
