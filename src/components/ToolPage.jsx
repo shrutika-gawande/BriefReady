@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { EXAMPLES, TOPICS } from '../lib/topics.js';
 import { getTopicName } from '../lib/schema.js';
 import { CountUp } from './CountUp.jsx';
@@ -814,43 +814,6 @@ function ReviewPane({ analysis, flashId, filter, onFilterChange, onNextWorkspace
 
   return (
     <div className="space-y-4">
-      {/* Compact 11-topic ledger */}
-      <div className="pb-3.5 border-b border-[var(--line)]">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--eyebrow)]">
-            Decision checklist (11 topics)
-          </span>
-          <span className="text-xs font-mono text-[var(--mut)]">
-            {analysis.decisions.filter((d) => d.status === 'c').length} / 11 confirmed
-          </span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-[12.5px]">
-          {analysis.decisions.map((d) => (
-            <div key={d.topic} className="flex items-center gap-1.5 min-w-0">
-              <span
-                className={`shrink-0 font-mono text-[11px] ${
-                  d.status === 'c'
-                    ? 'text-[var(--ok-tx)]'
-                    : d.status === 'u'
-                    ? 'text-[var(--un-tx)]'
-                    : 'text-[var(--mi-tx)]'
-                }`}
-              >
-                {d.status === 'c' ? '✓' : d.status === 'u' ? '!' : '?'}
-              </span>
-              <span
-                className={`truncate ${
-                  d.status === 'c' ? 'text-[var(--ink)]' : 'text-[var(--mut)]'
-                }`}
-                title={d.name}
-              >
-                {d.name}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
@@ -978,39 +941,108 @@ function ReviewPane({ analysis, flashId, filter, onFilterChange, onNextWorkspace
   );
 }
 
-function BriefEditorPane({ analysis, onEdit }) {
-  const statusLabel = { c: 'Confirmed', u: 'Unclear', m: 'To be confirmed' };
+function AutoTextarea({ id, value, onChange, className = '' }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [value]);
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-3.5">
-      {analysis.brief.map((b, i) => {
-        const edited = b.v !== b.orig;
-        const lineCount = b.v.split('\n').length;
-        const rows = Math.min(4, Math.max(1, lineCount));
-        return (
-          <div
-            key={b.k}
-            className={lineCount > 2 || b.v.length > 90 ? 'sm:col-span-2' : ''}
+    <textarea
+      ref={ref}
+      id={id}
+      rows={1}
+      value={value}
+      onChange={onChange}
+      className={`w-full resize-none overflow-hidden bg-transparent border-0 border-b border-transparent hover:border-[var(--line-strong)] focus:border-[var(--accent)] focus:outline-none py-1 px-0 text-[14.5px] leading-relaxed transition-colors ${className}`}
+    />
+  );
+}
+
+function BriefEditorPane({ analysis, onEdit }) {
+  const [viewMode, setViewMode] = useState('all');
+
+  const statusMeta = {
+    c: { label: 'Confirmed', dot: 'bg-[var(--ok-tx)]', text: 'text-[var(--ok-tx)]' },
+    u: { label: 'Unclear', dot: 'bg-[var(--un-tx)]', text: 'text-[var(--un-tx)]' },
+    m: { label: 'To be confirmed', dot: 'bg-[var(--mi-tx)]', text: 'text-[var(--mi-tx)]' },
+    e: { label: 'Edited by you', dot: 'bg-[var(--ed-tx)]', text: 'text-[var(--ed-tx)]' },
+  };
+
+  const indexed = analysis.brief.map((b, idx) => ({ ...b, idx }));
+  const activeCount = indexed.filter((b) => b.s !== 'm' || b.v !== b.orig).length;
+  const openCount = indexed.length - activeCount;
+
+  const visible = indexed.filter((b) => {
+    const isActive = b.s !== 'm' || b.v !== b.orig;
+    if (viewMode === 'active') return isActive;
+    if (viewMode === 'open') return !isActive;
+    return true;
+  });
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm mb-3 pb-2 border-b border-[var(--line)]">
+        {[
+          ['all', `All topics (${indexed.length})`],
+          ['active', `Stated & edited (${activeCount})`],
+          ['open', `Open TBC (${openCount})`],
+        ].map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setViewMode(key)}
+            className={`pb-1 bg-transparent border-0 border-b-2 cursor-pointer transition-colors ${
+              viewMode === key
+                ? 'border-[var(--accent)] text-[var(--ink)] font-semibold'
+                : 'border-transparent text-[var(--mut)] hover:text-[var(--ink)]'
+            }`}
           >
-            <label
-              htmlFor={`b-${b.k}`}
-              className="flex justify-between items-center gap-2 text-xs font-semibold mb-1"
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="divide-y divide-[var(--line)]">
+        {visible.map((b) => {
+          const edited = b.v !== b.orig;
+          const meta = statusMeta[edited ? 'e' : b.s];
+          const isDefaultTbc = b.v.trim() === 'To be confirmed';
+
+          return (
+            <div
+              key={b.k}
+              className="py-3 flex flex-col sm:flex-row sm:items-start gap-1.5 sm:gap-5 rounded-md transition-colors hover:bg-[var(--hover-bg)] px-2 -mx-2"
             >
-              <span>{b.name}</span>
-              <span className={`tag tag-${edited ? 'e' : b.s}`}>
-                {edited ? 'Edited by you' : statusLabel[b.s]}
-              </span>
-            </label>
-            <textarea
-              id={`b-${b.k}`}
-              rows={rows}
-              value={b.v}
-              onChange={(e) => onEdit(i, e.target.value)}
-              className="br-input py-2 px-3 text-[13.5px]"
-            />
-          </div>
-        );
-      })}
+              <label
+                htmlFor={`b-${b.k}`}
+                className="sm:w-[210px] shrink-0 pt-1 cursor-pointer"
+              >
+                <span className="block text-[13.5px] font-semibold text-[var(--ink)] leading-snug">
+                  {b.name}
+                </span>
+                <span className={`inline-flex items-center gap-1.5 text-[11.5px] mt-0.5 ${meta.text}`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
+                  {meta.label}
+                </span>
+              </label>
+
+              <div className="flex-1 min-w-0">
+                <AutoTextarea
+                  id={`b-${b.k}`}
+                  value={b.v}
+                  onChange={(e) => onEdit(b.idx, e.target.value)}
+                  className={isDefaultTbc ? 'text-[var(--mut)] italic' : 'text-[var(--ink)]'}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
