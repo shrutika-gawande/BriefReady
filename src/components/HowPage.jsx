@@ -23,11 +23,11 @@ const STEPS = [
 
 export function HowPage({ onNavigate }) {
   return (
-    <section className="page-enter max-w-[1140px] mx-auto px-5 pt-10 pb-20">
+    <section className="page-enter max-w-[1140px] mx-auto px-4 sm:px-5 pt-6 sm:pt-10 pb-14 sm:pb-20">
       <p className="text-[var(--eyebrow)] font-semibold tracking-[0.14em] text-[12px] uppercase m-0 mb-1.5">
         From message to brief
       </p>
-      <h1 className="text-[36px] leading-tight m-0 mb-10">
+      <h1 className="text-[30px] sm:text-[36px] leading-tight m-0 mb-7 sm:mb-10">
         How it <span className="gt">works</span>
       </h1>
 

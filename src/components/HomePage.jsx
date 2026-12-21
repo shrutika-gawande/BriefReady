@@ -20,52 +20,52 @@ const FEATURES = [
 
 export function HomePage({ onNavigate, onTryExample }) {
   return (
-    <section className="page-enter max-w-[1140px] mx-auto px-5 pt-8 pb-16">
+    <section className="page-enter max-w-[1140px] mx-auto px-4 sm:px-5 pt-5 sm:pt-8 pb-12 sm:pb-16">
       {/* Hero */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-12 items-center min-h-[54vh] py-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-8 lg:gap-12 items-center min-h-[50vh] py-2 sm:py-4">
         <div>
-          <span className="inline-flex items-center gap-2 text-[var(--eyebrow)] font-semibold text-[11.5px] tracking-[0.12em] uppercase mb-4">
+          <span className="inline-flex items-center gap-2 text-[var(--eyebrow)] font-semibold text-[11px] sm:text-[11.5px] tracking-[0.1em] sm:tracking-[0.12em] uppercase mb-3 sm:mb-4">
             Gemini JSON · Schema Validated · 11 Topics Checked
           </span>
-          <h1 className="text-[clamp(34px,5vw,56px)] leading-[1.08] m-0 mb-4 tracking-[-1.2px]">
+          <h1 className="text-[clamp(30px,5vw,56px)] leading-[1.08] m-0 mb-4 tracking-[-1px] sm:tracking-[-1.2px]">
             Turn vague requests into <span className="gt">clear briefs</span>
           </h1>
-          <p className="text-[17.5px] text-[var(--mut)] max-w-[500px] m-0 leading-relaxed">
+          <p className="text-[16px] sm:text-[17.5px] text-[var(--mut)] max-w-[500px] m-0 leading-relaxed">
             Paste what your client wrote. BriefReady separates what is
             confirmed, what is fuzzy and what is missing—then guides you through
             review, brief drafting, deliverables and client questions.
           </p>
-          <div className="flex flex-wrap items-center gap-3 mt-7">
+          <div className="flex flex-wrap items-center gap-3 mt-6 sm:mt-7">
             <a
               href="#tool"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('tool');
               }}
-              className="br-btn br-btn-primary no-underline px-5 py-2.5"
+              className="br-btn br-btn-primary no-underline px-5 py-2.5 flex-1 sm:flex-initial"
             >
               Open workspace →
             </a>
             <button
               type="button"
               onClick={onTryExample}
-              className="br-btn px-5 py-2.5"
+              className="br-btn px-5 py-2.5 flex-1 sm:flex-initial"
             >
               See an example
             </button>
           </div>
         </div>
 
-        {/* Floating preview cards */}
-        <div className="relative h-[330px]" aria-hidden="true">
-          <div className="fc top-[10px] left-[10px]">
+        {/* Floating preview cards (stacked cleanly on mobile, staggered on sm+) */}
+        <div className="flex flex-col gap-3 sm:block sm:relative sm:h-[330px]" aria-hidden="true">
+          <div className="fc sm:top-[10px] sm:left-[10px]">
             <span className="tag tag-u">Unclear</span>
             <i className="mt-1.5">“modern”</i>
             <span className="text-sm text-[var(--ink)]">Which style do you mean?</span>
           </div>
 
           <div
-            className="fc top-[112px] right-0"
+            className="fc sm:top-[112px] sm:right-0"
             style={{ animationDelay: '-1.8s' }}
           >
             <span className="tag tag-c">Confirmed</span>
@@ -74,7 +74,7 @@ export function HomePage({ onNavigate, onTryExample }) {
           </div>
 
           <div
-            className="fc top-[220px] left-[44px]"
+            className="fc sm:top-[220px] sm:left-[44px]"
             style={{ animationDelay: '-3.4s' }}
           >
             <span className="tag tag-m">Missing</span>

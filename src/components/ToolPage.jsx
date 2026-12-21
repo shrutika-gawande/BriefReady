@@ -218,13 +218,13 @@ export function ToolPage({
   // Input Studio View
   if (!analysis || editingInput) {
     return (
-      <section className="page-enter max-w-[780px] mx-auto px-5 pt-10 pb-20">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+      <section className="page-enter max-w-[780px] mx-auto px-4 sm:px-5 pt-6 sm:pt-10 pb-14 sm:pb-20">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5 sm:mb-6">
           <div>
             <p className="text-[var(--eyebrow)] font-semibold tracking-[0.14em] text-[11.5px] uppercase m-0 mb-1">
               BriefReady Studio
             </p>
-            <h1 className="text-[32px] leading-tight m-0">
+            <h1 className="text-[26px] sm:text-[32px] leading-tight m-0">
               {analysis ? 'Update client ' : 'Review a '}
               <span className="gt">request</span>
             </h1>
@@ -326,7 +326,7 @@ export function ToolPage({
               Clear
             </button>
 
-            <label className="ml-auto inline-flex items-center gap-2 text-xs sm:text-sm text-[var(--mut)] cursor-pointer select-none">
+            <label className="w-full sm:w-auto sm:ml-auto pt-1 sm:pt-0 inline-flex items-center gap-2 text-xs sm:text-sm text-[var(--mut)] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={localOnly}
@@ -352,13 +352,13 @@ export function ToolPage({
   }
 
   return (
-    <section className="page-enter max-w-[1140px] mx-auto px-5 pt-6 pb-20">
+    <section className="page-enter max-w-[1140px] mx-auto px-4 sm:px-5 pt-5 sm:pt-6 pb-16 sm:pb-20">
       {/* Unboxed Editorial Context Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-4">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2.5 text-xs text-[var(--mut)] mb-1">
             <span
-              className={`inline-block w-2 h-2 rounded-full ${
+              className={`inline-block w-2 h-2 rounded-full shrink-0 ${
                 analysis.mode === 'gemini'
                   ? 'bg-[var(--ok-tx)]'
                   : 'bg-[var(--accent)]'
@@ -368,17 +368,17 @@ export function ToolPage({
               {analysis.mode === 'gemini' ? 'Gemini AI' : 'Local Fallback'}
             </span>
             {analysis.fallbackReason && (
-              <span className="hidden sm:inline text-[var(--mut)] truncate max-w-[440px]">
+              <span className="hidden md:inline text-[var(--mut)] truncate max-w-[440px]">
                 — {analysis.fallbackReason}
               </span>
             )}
           </div>
-          <p className="m-0 text-[15px] text-[var(--mut)] truncate max-w-[680px]">
+          <p className="m-0 text-[14px] sm:text-[15px] text-[var(--mut)] truncate">
             “{analysis.text}”
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={() => setEditingInput(true)}
@@ -419,7 +419,7 @@ export function ToolPage({
       <div
         role="tablist"
         aria-label="Brief workspaces"
-        className="flex items-center gap-6 sm:gap-8 border-b border-[var(--line)] mb-8 overflow-x-auto"
+        className="flex items-center gap-5 sm:gap-8 border-b border-[var(--line)] mb-6 sm:mb-8 px-4 -mx-4 sm:mx-0 sm:px-0 overflow-x-auto no-scrollbar"
       >
         {WORKSPACES.map((ws) => {
           const active = workspace === ws.id;
@@ -455,24 +455,24 @@ export function ToolPage({
 
       {/* WORKSPACE 1: REVIEW */}
       {workspace === 'review' && (
-        <div className="page-enter space-y-8">
+        <div className="page-enter space-y-6 sm:space-y-8">
           {/* Open Typographic Metric Strip (zero card boxes) */}
           <div>
             <div className="grid grid-cols-3 divide-x divide-[var(--line)]">
               <button
                 type="button"
                 onClick={() => setReviewFilter(reviewFilter === 'c' ? 'all' : 'c')}
-                className="text-left pr-4 py-1 bg-transparent border-0 cursor-pointer group"
+                className="text-left pr-2 sm:pr-4 py-1 bg-transparent border-0 cursor-pointer group"
               >
-                <div className="flex items-baseline gap-2.5">
-                  <span className="font-serif text-[32px] font-bold leading-none text-[var(--ok-tx)]">
+                <div className="flex items-baseline gap-1.5 sm:gap-2.5">
+                  <span className="font-serif text-[26px] sm:text-[32px] font-bold leading-none text-[var(--ok-tx)]">
                     <CountUp target={counts.c} />
                   </span>
-                  <span className="text-xs font-mono text-[var(--mut)]">
+                  <span className="text-[11px] sm:text-xs font-mono text-[var(--mut)]">
                     {pctC}%
                   </span>
                 </div>
-                <div className="text-sm font-medium text-[var(--ink)] mt-1 group-hover:text-[var(--ok-tx)] transition-colors">
+                <div className="text-xs sm:text-sm font-medium text-[var(--ink)] mt-1 group-hover:text-[var(--ok-tx)] transition-colors">
                   Confirmed
                 </div>
                 <div className="text-xs text-[var(--mut)] hidden sm:block">
@@ -483,17 +483,17 @@ export function ToolPage({
               <button
                 type="button"
                 onClick={() => setReviewFilter(reviewFilter === 'u' ? 'all' : 'u')}
-                className="text-left px-5 py-1 bg-transparent border-0 cursor-pointer group"
+                className="text-left px-3 sm:px-5 py-1 bg-transparent border-0 cursor-pointer group"
               >
-                <div className="flex items-baseline gap-2.5">
-                  <span className="font-serif text-[32px] font-bold leading-none text-[var(--un-tx)]">
+                <div className="flex items-baseline gap-1.5 sm:gap-2.5">
+                  <span className="font-serif text-[26px] sm:text-[32px] font-bold leading-none text-[var(--un-tx)]">
                     <CountUp target={counts.u} />
                   </span>
-                  <span className="text-xs font-mono text-[var(--mut)]">
+                  <span className="text-[11px] sm:text-xs font-mono text-[var(--mut)]">
                     {pctU}%
                   </span>
                 </div>
-                <div className="text-sm font-medium text-[var(--ink)] mt-1 group-hover:text-[var(--un-tx)] transition-colors">
+                <div className="text-xs sm:text-sm font-medium text-[var(--ink)] mt-1 group-hover:text-[var(--un-tx)] transition-colors">
                   Unclear
                 </div>
                 <div className="text-xs text-[var(--mut)] hidden sm:block">
@@ -504,17 +504,17 @@ export function ToolPage({
               <button
                 type="button"
                 onClick={() => setReviewFilter(reviewFilter === 'm' ? 'all' : 'm')}
-                className="text-left pl-5 py-1 bg-transparent border-0 cursor-pointer group"
+                className="text-left pl-3 sm:pl-5 py-1 bg-transparent border-0 cursor-pointer group"
               >
-                <div className="flex items-baseline gap-2.5">
-                  <span className="font-serif text-[32px] font-bold leading-none text-[var(--mi-tx)]">
+                <div className="flex items-baseline gap-1.5 sm:gap-2.5">
+                  <span className="font-serif text-[26px] sm:text-[32px] font-bold leading-none text-[var(--mi-tx)]">
                     <CountUp target={counts.m} />
                   </span>
-                  <span className="text-xs font-mono text-[var(--mut)]">
+                  <span className="text-[11px] sm:text-xs font-mono text-[var(--mut)]">
                     {pctM}%
                   </span>
                 </div>
-                <div className="text-sm font-medium text-[var(--ink)] mt-1 group-hover:text-[var(--mi-tx)] transition-colors">
+                <div className="text-xs sm:text-sm font-medium text-[var(--ink)] mt-1 group-hover:text-[var(--mi-tx)] transition-colors">
                   Missing
                 </div>
                 <div className="text-xs text-[var(--mut)] hidden sm:block">
@@ -546,9 +546,9 @@ export function ToolPage({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-10 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-6 lg:gap-10 items-start">
             {/* Left: Simple Box for Original Wording */}
-            <section className="br-card p-5 lg:sticky lg:top-[78px]">
+            <section className="br-card p-4 sm:p-5 lg:sticky lg:top-[78px]">
               <div className="flex items-baseline justify-between gap-2 mb-2">
                 <h2 className="text-[19px] m-0">Original wording</h2>
                 <span className="text-xs text-[var(--mut)]">
@@ -605,11 +605,11 @@ export function ToolPage({
 
       {/* WORKSPACE 2: BRIEF */}
       {workspace === 'brief' && (
-        <div className="page-enter grid grid-cols-1 lg:grid-cols-[7fr_5fr] gap-10 items-start">
+        <div className="page-enter grid grid-cols-1 lg:grid-cols-[7fr_5fr] gap-6 lg:gap-10 items-start">
           <section>
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-6 pb-3 border-b border-[var(--line)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 mb-5 sm:mb-6 pb-3 border-b border-[var(--line)]">
               <div>
-                <h2 className="text-[22px] m-0">Structured Brief Editor</h2>
+                <h2 className="text-[20px] sm:text-[22px] m-0">Structured Brief Editor</h2>
                 <p className="text-sm text-[var(--mut)] m-0 mt-0.5">
                   Edit any section below. Unconfirmed topics stay marked until verified.
                 </p>
@@ -672,17 +672,17 @@ export function ToolPage({
 
       {/* WORKSPACE 3: CHECKLIST */}
       {workspace === 'checklist' && (
-        <div className="page-enter space-y-8">
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-[var(--line)]">
+        <div className="page-enter space-y-6 sm:space-y-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-[var(--line)]">
             <div>
-              <h2 className="text-[22px] m-0">Deliverables &amp; TBC Board</h2>
+              <h2 className="text-[20px] sm:text-[22px] m-0">Deliverables &amp; TBC Board</h2>
               <p className="text-sm text-[var(--mut)] m-0 mt-0.5">
                 {confirmedChecklistCount} confirmed deliverables · {tbcChecklistCount}{' '}
                 items still To Be Confirmed
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 flex-1 max-w-[520px]">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 w-full lg:w-auto lg:flex-1 lg:max-w-[520px]">
               <input
                 type="text"
                 value={newItemText}
@@ -694,7 +694,7 @@ export function ToolPage({
                   }
                 }}
                 placeholder="Add deliverable or task..."
-                className="br-input flex-1 min-w-[180px]"
+                className="br-input flex-1 min-w-0 sm:min-w-[180px]"
               />
               <button type="button" onClick={handleChecklistAdd} className="br-btn">
                 Add
@@ -727,10 +727,10 @@ export function ToolPage({
 
       {/* WORKSPACE 4: QUESTIONS */}
       {workspace === 'questions' && (
-        <div className="page-enter grid grid-cols-1 lg:grid-cols-[6fr_6fr] gap-10 items-start">
+        <div className="page-enter grid grid-cols-1 lg:grid-cols-[6fr_6fr] gap-6 lg:gap-10 items-start">
           <section>
             <div className="mb-4 pb-3 border-b border-[var(--line)]">
-              <h2 className="text-[22px] m-0">Clarifying Questions</h2>
+              <h2 className="text-[20px] sm:text-[22px] m-0">Clarifying Questions</h2>
               <p className="text-sm text-[var(--mut)] m-0 mt-0.5">
                 Untick questions to omit them, or edit wording inline before sending.
               </p>
@@ -738,21 +738,23 @@ export function ToolPage({
 
             <div className="divide-y divide-[var(--line)]">
               {visibleQuestions.map((q) => (
-                <div key={q.id} className="flex gap-3 items-center py-2.5">
+                <div key={q.id} className="flex gap-3 items-start py-2.5">
                   <input
                     type="checkbox"
                     checked={q.on}
                     onChange={(e) => handleQuestionToggle(q.id, e.target.checked)}
                     aria-label="Include question"
-                    className="w-[17px] h-[17px] shrink-0 accent-[var(--accent)]"
+                    className="w-[17px] h-[17px] mt-1.5 shrink-0 accent-[var(--accent)]"
                   />
-                  <input
-                    type="text"
-                    value={q.t}
-                    onChange={(e) => handleQuestionEdit(q.id, e.target.value)}
-                    aria-label="Question text"
-                    className={`br-inline-input ${!q.on ? 'opacity-45' : ''}`}
-                  />
+                  <div className="flex-1 min-w-0">
+                    <AutoTextarea
+                      ariaLabel="Question text"
+                      singleLine
+                      value={q.t}
+                      onChange={(e) => handleQuestionEdit(q.id, e.target.value)}
+                      className={!q.on ? 'opacity-45 text-[var(--mut)]' : 'text-[var(--ink)]'}
+                    />
+                  </div>
                 </div>
               ))}
             </div>
@@ -941,23 +943,39 @@ function ReviewPane({ analysis, flashId, filter, onFilterChange, onNextWorkspace
   );
 }
 
-function AutoTextarea({ id, value, onChange, className = '' }) {
+function AutoTextarea({ id, ariaLabel, value, onChange, singleLine = false, className = '' }) {
   const ref = useRef(null);
 
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
+    const syncHeight = () => {
+      const el = ref.current;
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight}px`;
+    };
+    syncHeight();
+    window.addEventListener('resize', syncHeight);
+    return () => window.removeEventListener('resize', syncHeight);
   }, [value]);
 
   return (
     <textarea
       ref={ref}
       id={id}
+      aria-label={ariaLabel}
       rows={1}
       value={value}
       onChange={onChange}
+      onKeyDown={
+        singleLine
+          ? (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                e.currentTarget.blur();
+              }
+            }
+          : undefined
+      }
       className={`w-full resize-none overflow-hidden bg-transparent border-0 border-b border-transparent hover:border-[var(--line-strong)] focus:border-[var(--accent)] focus:outline-none py-1 px-0 text-[14.5px] leading-relaxed transition-colors ${className}`}
     />
   );
@@ -1064,28 +1082,28 @@ function ChecklistBoard({ analysis, onToggle, onEdit, onDelete }) {
       ) : (
         <div className="divide-y divide-[var(--line)]">
           {items.map((item) => (
-            <div key={item.id} className="flex gap-3 items-center py-2.5">
+            <div key={item.id} className="flex gap-3 items-start py-2.5">
               <input
                 type="checkbox"
                 checked={item.done}
                 onChange={(e) => onToggle(item.id, e.target.checked)}
                 aria-label="Done"
-                className="w-[17px] h-[17px] shrink-0 accent-[var(--accent)]"
+                className="w-[17px] h-[17px] mt-1.5 shrink-0 accent-[var(--accent)]"
               />
-              <input
-                type="text"
-                value={item.text}
-                onChange={(e) => onEdit(item.id, e.target.value)}
-                aria-label="Checklist item"
-                className={`br-inline-input ${
-                  item.done ? 'line-through opacity-50' : ''
-                }`}
-              />
+              <div className="flex-1 min-w-0">
+                <AutoTextarea
+                  ariaLabel="Checklist item"
+                  singleLine
+                  value={item.text}
+                  onChange={(e) => onEdit(item.id, e.target.value)}
+                  className={item.done ? 'line-through opacity-50 text-[var(--mut)]' : 'text-[var(--ink)]'}
+                />
+              </div>
               <button
                 type="button"
                 onClick={() => onDelete(item.id)}
                 aria-label="Delete item"
-                className="br-link-btn text-xs px-2 py-1 hover:text-[var(--mi-tx)]"
+                className="br-link-btn text-xs px-2 py-1.5 mt-0.5 shrink-0 hover:text-[var(--mi-tx)]"
               >
                 ✕
               </button>
@@ -1097,7 +1115,7 @@ function ChecklistBoard({ analysis, onToggle, onEdit, onDelete }) {
   );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-start">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-10 items-start">
       {renderGroup(
         'Confirmed Deliverables',
         'No confirmed deliverables yet. Add one above or clarify open topics.',
